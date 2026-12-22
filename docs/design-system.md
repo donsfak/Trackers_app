@@ -44,15 +44,15 @@ tailles de texte et rayons ne s'écrivent que dans `lib/config/theme/`.
 
 | Composant | Quand l'utiliser | États et variantes |
 |---|---|---|
-| `TaskCard` | Toute tâche affichée en ligne | à faire, terminée ; avec ou sans note et heure |
+| `TaskCard` | Toute tâche affichée en ligne | à faire, terminée, en retard (`isOverdue`) ; avec ou sans note et heure |
 | `AppButton` | Action avec libellé | `primary`, `secondary` ; normal, chargement, désactivé |
 | `CategoryChip` | Choisir ou filtrer une catégorie | sélectionnée ou non ; `null` = toutes |
 | `CategoryIcon` | Montrer une catégorie | — |
 | `PickerButton` | Valeur qui ouvre un sélecteur | — |
 | `AppBadge` | Métadonnée courte, non cliquable | avec ou sans icône |
-| `SectionHeader` | Titre de section | avec ou sans nombre |
+| `SectionHeader` | Titre de section | avec ou sans nombre, avec ou sans `action` |
 | `EmptyState` | Zone vide ou en erreur | défaut, `.error` |
-| `AppAlert` (`utils/`) | Retour à l'utilisateur | `showMessage`, `showError`, `confirmDelete` |
+| `AppAlert` (`utils/`) | Retour à l'utilisateur | `showMessage`, `showUndo`, `showError`, `confirmDelete` |
 
 ### `TaskCard`
 
@@ -91,6 +91,9 @@ TaskCard(
 - **Écriture qui échoue** : `HomeScreen` affiche l'erreur de `taskProvider`, quel
   que soit l'écran. L'écran appelant vérifie `taskProvider.error` avant
   d'annoncer un succès ou de se fermer.
+- **Terminer une tâche** : toujours `toggleTask`, qui propose « Undo ».
+- **Accueil** : toujours aujourd'hui. `DayPlan` place chaque tâche à un seul
+  endroit : en retard, prochaine, ou reste du jour.
 - **Suppression** : toujours `AppAlert.confirmDelete`.
 - **Bouton icône seul** : toujours un `tooltip`, lu par les lecteurs d'écran.
 - **Icônes** : Material uniquement.

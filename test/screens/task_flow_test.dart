@@ -41,20 +41,61 @@ Future<ProviderContainer> pumpApp(
 }
 
 void main() {
+  final yesterday = DateUtils.addDaysToDate(DateTime.now(), -1);
+
   testWidgets('home lists the day in chronological order', (tester) async {
+    // Without a time, so that none becomes the "next" task.
     await pumpApp(
       tester,
       FakeTaskRepository([
-        task(1, 'Dinner', '7:30 PM'),
-        task(2, 'Meeting', '10:00 AM'),
-        task(3, 'Run', '9:00 AM'),
+        task(1, 'Someday', ''),
+        task(2, 'Late one', '10:00 AM', date: yesterday),
+        task(3, 'Late too', '9:00 AM', date: yesterday),
       ]),
     );
     final cards = tester.widgetList<TaskCard>(
       find.byType(TaskCard, skipOffstage: false),
     );
+    expect(cards.map((c) => c.task.title).take(3),
+        ['Late too', 'Late one', 'Someday']);
+  });
+
+  testWidgets('completing a task can be undone', (tester) async {
+    final repository = FakeTaskRepository([task(1, 'Run', '')]);
+    await pumpApp(tester, repository);
+    await tester.tap(find.byTooltip('Mark as done'));
+    await tester.pumpAndSettle();
+    expect(repository.tasks.single.isCompleted, isTrue);
+    expect(find.text('Run'), findsNothing);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repository.tasks.single.isCompleted, isFalse);
+    expect(find.text('Run'), findsOneWidget);
+  });
+
+  testWidgets('overdue tasks move together, and back', (tester) async {
+    final repository = FakeTaskRepository([
+      for (var i = 1; i <= 5; i++) task(i, 'Late $i', '', date: yesterday),
+    ]);
+    await pumpApp(tester, repository);
+    expect(find.text('5 tasks'), findsOneWidget);
+    expect(find.text('Late 4', skipOffstage: false), findsNothing);
+
+    await tester.tap(find.text('Reschedule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomorrow'));
+    await tester.pumpAndSettle();
+    final tomorrow = DateUtils.addDaysToDate(DateTime.now(), 1);
     expect(
-        cards.take(3).map((c) => c.task.title), ['Run', 'Meeting', 'Dinner']);
+      repository.tasks.every((t) => DateUtils.isSameDay(t.date, tomorrow)),
+      isTrue,
+    );
+    expect(find.text('Overdue'), findsNothing);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Overdue'), findsOneWidget);
   });
 
   testWidgets('a failed creation is reported and keeps the form',
@@ -73,7 +114,7 @@ void main() {
   });
 
   testWidgets('deleting asks first', (tester) async {
-    final repository = FakeTaskRepository([task(1, 'Run', '9:00 AM')]);
+    final repository = FakeTaskRepository([task(1, 'Run', '')]);
     await pumpApp(tester, repository);
     await tester.tap(find.byType(TaskCard).first);
     await tester.pumpAndSettle();
@@ -98,6 +139,8 @@ void main() {
     container.read(dateProvider.notifier).state = DateTime(2030, 6, 15);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('15 Jun 2030'), findsOneWidget);
+    expect(find.text('Tasks for 15 Jun 2030', skipOffstage: false),
+        findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 }
