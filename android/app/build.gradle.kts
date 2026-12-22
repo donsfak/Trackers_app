@@ -6,8 +6,8 @@ plugins {
 
 android {
     namespace = "ci.room.trackers_app"
-    // flutter_local_notifications, permission_handler and androidx.core need
-    // API 37 to compile against; targetSdk stays Flutter's.
+    // flutter_local_notifications and androidx.core need API 37 to compile
+    // against; targetSdk stays Flutter's.
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 

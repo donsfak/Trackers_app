@@ -27,7 +27,8 @@ class TaskNotifier extends Notifier<TaskState> {
     }
   }
 
-  Future<void> createTask(Task task) => _run(
+  /// Resolves to false when the task was not saved.
+  Future<bool> createTask(Task task) => _run(
         'The task could not be created.',
         () async {
           final id = await _repository.createTask(task);
@@ -35,9 +36,9 @@ class TaskNotifier extends Notifier<TaskState> {
         },
       );
 
-  Future<void> updateTask(Task task) => updateTasks([task]);
+  Future<bool> updateTask(Task task) => updateTasks([task]);
 
-  Future<void> updateTasks(List<Task> tasks) => _run(
+  Future<bool> updateTasks(List<Task> tasks) => _run(
         'The task could not be updated.',
         () async {
           for (final task in tasks.map(_withCompletion).toList()) {
@@ -47,7 +48,7 @@ class TaskNotifier extends Notifier<TaskState> {
         },
       );
 
-  Future<void> deleteTask(Task task) => _run(
+  Future<bool> deleteTask(Task task) => _run(
         'The task could not be deleted.',
         () async {
           await _repository.deleteTask(task);
@@ -55,26 +56,44 @@ class TaskNotifier extends Notifier<TaskState> {
         },
       );
 
-  /// Reloading is [_run]'s last step, so there is nothing to write first.
-  Future<void> getTasks() =>
-      _run('Your tasks could not be loaded.', () async {});
+  Future<void> getTasks() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    await _reload();
+  }
 
-  /// Runs [write], then reloads the list. Any failure ends up in
-  /// [TaskState.error]: the repository's own message when it has one,
-  /// [fallback] otherwise.
-  Future<void> _run(String fallback, Future<void> Function() write) async {
+  /// Runs [write], then reloads the list. Resolves to whether [write] went
+  /// through, even if reloading then failed: callers must not offer to save
+  /// again what is already saved.
+  ///
+  /// Any failure ends up in [TaskState.error]: the repository's own message
+  /// when it has one, [fallback] otherwise.
+  Future<bool> _run(String fallback, Future<void> Function() write) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       await write();
+    } catch (e) {
+      _fail(e, fallback);
+      return false;
+    }
+    await _reload();
+    return true;
+  }
+
+  Future<void> _reload() async {
+    try {
       final tasks = await _repository.getAllTasks();
       state = state.copyWith(tasks: tasks, isLoading: false);
-    } on RepositoryException catch (e) {
-      debugPrint('TaskNotifier: $e');
-      state = state.copyWith(isLoading: false, error: e.message);
     } catch (e) {
-      debugPrint('TaskNotifier: $e');
-      state = state.copyWith(isLoading: false, error: fallback);
+      _fail(e, 'Your tasks could not be loaded.');
     }
+  }
+
+  void _fail(Object e, String fallback) {
+    debugPrint('TaskNotifier: $e');
+    state = state.copyWith(
+      isLoading: false,
+      error: e is RepositoryException ? e.message : fallback,
+    );
   }
 
   /// Dates the completion when a task gets done, and clears it on reopening.

@@ -119,4 +119,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(await repository.getAllTasks(), hasLength(1));
   });
+
+  testWidgets('a draft saved but not reloaded is not offered again',
+      (tester) async {
+    final model = FakeLanguageModel(reply: '{"title": "Run"}');
+    final repository = await pump(tester, model);
+    await ask(tester, 'run');
+    repository.failReads = true;
+    await tester.tap(find.text('Create task'));
+    await tester.pumpAndSettle();
+    expect(repository.tasks, hasLength(1));
+    expect(find.text('Create task'), findsNothing);
+  });
 }

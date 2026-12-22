@@ -11,9 +11,9 @@ import 'package:trackers_app/widgets/section_header.dart';
 Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
   final completes = !task.isCompleted;
   final notifier = ref.read(taskProvider.notifier);
-  await notifier.updateTask(task.copyWith(isCompleted: completes));
-  if (!context.mounted || !completes) return;
-  if (ref.read(taskProvider).error != null) return;
+  final saved =
+      await notifier.updateTask(task.copyWith(isCompleted: completes));
+  if (!context.mounted || !completes || !saved) return;
   AppAlert.showUndo(
     context,
     'Task completed',
@@ -34,9 +34,9 @@ Future<void> rescheduleTasks(
   if (date == null || !context.mounted) return;
 
   final notifier = ref.read(taskProvider.notifier);
-  await notifier
+  final saved = await notifier
       .updateTasks([for (final task in tasks) task.copyWith(date: date)]);
-  if (!context.mounted || ref.read(taskProvider).error != null) return;
+  if (!context.mounted || !saved) return;
   AppAlert.showUndo(
     context,
     '${tasks.length == 1 ? '1 task' : '${tasks.length} tasks'} moved to '

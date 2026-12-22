@@ -35,12 +35,14 @@ class CreateTaskScreen extends ConsumerWidget {
             submitLabel: 'Create Task',
             submitIcon: Icons.add,
             onSubmit: (task) async {
-              await ref.read(taskProvider.notifier).createTask(task);
+              final saved =
+                  await ref.read(taskProvider.notifier).createTask(task);
               // The failure is already on screen: keep what was typed.
-              if (!context.mounted || ref.read(taskProvider).error != null) {
-                return;
+              if (!context.mounted || !saved) return;
+              // Saved, but the list may have failed to reload: Home says so.
+              if (ref.read(taskProvider).error == null) {
+                AppAlert.showMessage(context, 'Task created!');
               }
-              AppAlert.showMessage(context, 'Task created!');
               context.pop();
             },
           ),

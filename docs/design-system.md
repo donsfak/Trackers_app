@@ -92,8 +92,12 @@ TaskCard(
 ## Motifs
 
 - **Écriture qui échoue** : `HomeScreen` affiche l'erreur de `taskProvider`, quel
-  que soit l'écran. L'écran appelant vérifie `taskProvider.error` avant
-  d'annoncer un succès ou de se fermer.
+  que soit l'écran. `createTask`, `updateTask(s)` et `deleteTask` renvoient si
+  l'écriture est passée : c'est ce qui ferme l'écran ou propose « Undo », pour ne
+  pas refaire ce qui est déjà enregistré quand seule la relecture échoue.
+- **Assistant** : le modèle propose un brouillon (`AppCard`) ; rien n'est
+  enregistré avant « Create task ». Une panne s'affiche avec un message qui dit
+  quoi faire, jamais l'exception.
 - **Terminer une tâche** : toujours `toggleTask`, qui propose « Undo ».
 - **Accueil** : toujours aujourd'hui. `DayPlan` place chaque tâche à un seul
   endroit : en retard, prochaine, ou reste du jour.

@@ -163,14 +163,14 @@ class AssistantNotifier extends Notifier<AssistantState> {
   }
 
   /// Saves the draft. Resolves to false when saving failed; the task list
-  /// reports why, and the draft stays so nothing typed is lost.
+  /// reports why, and the draft stays so nothing typed is lost. A task saved
+  /// whose list then failed to reload counts as saved.
   Future<bool> confirm() async {
     final draft = state.draft;
     // A second tap while saving would create the task twice.
     if (draft == null || state.isSaving) return false;
     _set(state.copyWith(isSaving: true));
-    await ref.read(taskProvider.notifier).createTask(draft);
-    final saved = ref.read(taskProvider).error == null;
+    final saved = await ref.read(taskProvider.notifier).createTask(draft);
     _set(state.copyWith(isSaving: false));
     if (!saved) return false;
     _set(state.copyWith(clearDraft: true, messages: [

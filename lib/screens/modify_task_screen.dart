@@ -46,12 +46,13 @@ class ModifyTaskScreen extends ConsumerWidget {
                 submitLabel: 'Update Task',
                 submitIcon: Icons.check,
                 onSubmit: (task) async {
-                  await ref.read(taskProvider.notifier).updateTask(task);
-                  if (!context.mounted ||
-                      ref.read(taskProvider).error != null) {
-                    return;
+                  final saved =
+                      await ref.read(taskProvider.notifier).updateTask(task);
+                  if (!context.mounted || !saved) return;
+                  // Saved, but the list may have failed to reload: Home says so.
+                  if (ref.read(taskProvider).error == null) {
+                    AppAlert.showMessage(context, 'Task updated!');
                   }
-                  AppAlert.showMessage(context, 'Task updated!');
                   context.pop();
                 },
               ),
@@ -74,9 +75,11 @@ class ModifyTaskScreen extends ConsumerWidget {
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     if (!await AppAlert.confirmDelete(context, task.title)) return;
-    await ref.read(taskProvider.notifier).deleteTask(task);
-    if (!context.mounted || ref.read(taskProvider).error != null) return;
-    AppAlert.showMessage(context, 'Task deleted!');
+    final deleted = await ref.read(taskProvider.notifier).deleteTask(task);
+    if (!context.mounted || !deleted) return;
+    if (ref.read(taskProvider).error == null) {
+      AppAlert.showMessage(context, 'Task deleted!');
+    }
     context.pop();
   }
 }
