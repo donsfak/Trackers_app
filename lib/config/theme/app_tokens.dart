@@ -14,7 +14,7 @@ abstract final class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
 
-  /// Bottom space that keeps the last row clear of the docked FAB.
+  /// Bottom space that keeps the last row clear of the FAB.
   static const double fabClearance = 80;
 }
 
@@ -42,4 +42,7 @@ abstract final class AppIconSize {
 abstract final class AppDurations {
   static const Duration scroll = Duration(milliseconds: 300);
   static const Duration snackBar = Duration(seconds: 2);
+
+  /// Longer: there is an action to read and reach.
+  static const Duration snackBarWithAction = Duration(seconds: 6);
 }

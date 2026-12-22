@@ -51,11 +51,15 @@ class TaskNotifier extends StateNotifier<TaskState> {
     }
   }
 
-  Future<void> updateTask(Task task) async {
+  Future<void> updateTask(Task task) => updateTasks([task]);
+
+  Future<void> updateTasks(List<Task> tasks) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await _repository.updateTask(task);
-      await _reminders.sync(task);
+      for (final task in tasks) {
+        await _repository.updateTask(task);
+        await _reminders.sync(task);
+      }
       await getTasks(); // Recharge
     } on RepositoryException catch (e) {
       debugPrint("TaskNotifier updateTask Repo Error: $e");

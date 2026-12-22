@@ -12,19 +12,30 @@ class TaskCard extends StatelessWidget {
     required this.task,
     required this.onTap,
     required this.onToggle,
+    this.isOverdue = false,
   });
 
   final Task task;
   final VoidCallback onTap;
   final VoidCallback onToggle;
 
+  /// Shows the day the task was planned for in place of its time.
+  final bool isOverdue;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final done = task.isCompleted;
-    final time = task.time.isEmpty
-        ? null
-        : AppBadge(label: task.time, icon: Icons.access_time);
+    final time = isOverdue
+        ? AppBadge(
+            label: Helpers.dateToString(task.date, showYear: false),
+            icon: Icons.event_busy,
+            foregroundColor: colors.error,
+            backgroundColor: colors.surfaceContainer,
+          )
+        : task.time.isEmpty
+            ? null
+            : AppBadge(label: task.time, icon: Icons.access_time);
     // With large text, the time goes under the title to leave it the width.
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.2;
 

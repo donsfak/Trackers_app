@@ -7,6 +7,7 @@ import 'package:trackers_app/config/theme/app_tokens.dart';
 import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/providers/providers.dart';
 import 'package:trackers_app/utils/utils.dart';
+import 'package:trackers_app/utils/task_actions.dart';
 import 'package:trackers_app/widgets/widgets.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
@@ -49,6 +50,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
           calendarStyle: CalendarStyle(
             outsideDaysVisible: false,
+            // The dots sit under the day's circle, not over it.
+            cellMargin: const EdgeInsets.all(AppSpacing.xs),
+            markersAnchor: 0,
+            markersMaxCount: 3,
             defaultTextStyle: _dayStyle(context.colorScheme.onSurface),
             weekendTextStyle: _dayStyle(context.colorScheme.onSurfaceVariant),
             todayTextStyle: _dayStyle(context.colorScheme.onSurface),
@@ -118,10 +123,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       task: task,
                       onTap: () =>
                           context.push(RouteLocation.modifyTask, extra: task),
-                      onToggle: () => ref
-                          .read(taskProvider.notifier)
-                          .updateTask(
-                              task.copyWith(isCompleted: !task.isCompleted)),
+                      onToggle: () => toggleTask(context, ref, task),
                     );
                   },
                 ),

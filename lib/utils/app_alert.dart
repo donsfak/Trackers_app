@@ -7,6 +7,18 @@ abstract final class AppAlert {
   static void showMessage(BuildContext context, String message) =>
       _show(context, message);
 
+  /// Reports a change that [onUndo] can revert.
+  static void showUndo(
+    BuildContext context,
+    String message, {
+    required VoidCallback onUndo,
+  }) =>
+      _show(
+        context,
+        message,
+        action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+      );
+
   static void showError(BuildContext context, String message) => _show(
         context,
         message,
@@ -19,6 +31,7 @@ abstract final class AppAlert {
     String message, {
     Color? background,
     Color? foreground,
+    SnackBarAction? action,
   }) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -29,7 +42,12 @@ abstract final class AppAlert {
             style: foreground == null ? null : TextStyle(color: foreground),
           ),
           backgroundColor: background,
-          duration: AppDurations.snackBar,
+          action: action,
+          // Some Flutter versions keep a snackbar with an action on screen.
+          showCloseIcon: action != null,
+          duration: action == null
+              ? AppDurations.snackBar
+              : AppDurations.snackBarWithAction,
         ),
       );
   }

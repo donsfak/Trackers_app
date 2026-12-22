@@ -5,6 +5,7 @@ import 'package:trackers_app/config/routes/route_location.dart';
 import 'package:trackers_app/config/theme/app_tokens.dart';
 import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/providers/providers.dart';
+import 'package:trackers_app/utils/task_actions.dart';
 import 'package:trackers_app/widgets/widgets.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -77,8 +78,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   task: task,
                   onTap: () =>
                       context.push(RouteLocation.modifyTask, extra: task),
-                  onToggle: () => ref.read(taskProvider.notifier).updateTask(
-                      task.copyWith(isCompleted: !task.isCompleted)),
+                  onToggle: () => toggleTask(context, ref, task),
                 );
               },
             ),

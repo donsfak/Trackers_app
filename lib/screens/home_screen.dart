@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,8 @@ import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/providers/providers.dart';
 import 'package:trackers_app/screens/calendar_screen.dart';
 import 'package:trackers_app/screens/search_screen.dart';
+import 'package:trackers_app/utils/day_plan.dart';
+import 'package:trackers_app/utils/task_actions.dart';
 import 'package:trackers_app/utils/utils.dart';
 import 'package:trackers_app/widgets/widgets.dart';
 
@@ -43,40 +47,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         tooltip: 'New task',
         child: const Icon(Icons.add),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: AppSpacing.xs,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildNavItem(Icons.home, 'Home', 0),
-            _buildNavItem(Icons.calendar_today, 'Calendar', 1),
-            const SizedBox(width: 56), // Gap for FAB
-            _buildNavItem(Icons.bar_chart, 'Activity', 2),
-            const SizedBox(width: 48), // Balance right side
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    final isSelected = _selectedIndex == index;
-    return Semantics(
-      selected: isSelected,
-      child: IconButton(
-        tooltip: label,
-        color: isSelected
-            ? context.appColors.accent
-            : context.colorScheme.onSurfaceVariant,
-        icon: Icon(icon),
-        onPressed: () => setState(() => _selectedIndex = index),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_today),
+            label: 'Calendar',
+          ),
+          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Activity'),
+        ],
       ),
     );
   }
 }
 
+/// Today: what is late, what comes next, then the rest of the day.
 class _Dashboard extends ConsumerStatefulWidget {
   const _Dashboard();
 
@@ -85,21 +73,40 @@ class _Dashboard extends ConsumerStatefulWidget {
 }
 
 class _DashboardState extends ConsumerState<_Dashboard> {
+  static const _collapsedOverdueCount = 3;
+
   TaskCategories? _categoryFilter; // Null = All
+  bool _showAllOverdue = false;
+  late final Timer _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    // Keeps "next" and "today" true while the app stays open.
+    _clock = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final taskState = ref.watch(taskProvider);
-    final selectedDate = ref.watch(dateProvider);
-
-    final tasks = taskState.tasks
+    final day = DayPlan.of(taskState.tasks, now: DateTime.now());
+    final next = day.next;
+    final overdue = _showAllOverdue
+        ? day.overdue
+        : day.overdue.take(_collapsedOverdueCount).toList();
+    final tasks = day.others
         .where((task) =>
-            !task.isCompleted &&
-            Helpers.isTaskFromSelectedDate(task, selectedDate) &&
-            (_categoryFilter == null || task.category == _categoryFilter))
-        .toList()
-      ..sort(Helpers.compareByTime);
-    final upcomingTasks = tasks.take(3).toList();
+            _categoryFilter == null || task.category == _categoryFilter)
+        .toList();
 
     return Column(
       children: [
@@ -109,27 +116,36 @@ class _DashboardState extends ConsumerState<_Dashboard> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             children: [
               const SizedBox(height: AppSpacing.lg),
+              Text('Today', style: context.textTheme.displaySmall),
               Text(
-                DateUtils.isSameDay(selectedDate, DateTime.now())
-                    ? 'Today'
-                    : Helpers.dateToString(selectedDate),
-                style: context.textTheme.displaySmall,
-              ),
-              Text(
-                DateFormat('EEEE, MMM d').format(selectedDate),
+                DateFormat('EEEE, MMM d').format(DateTime.now()),
                 style: context.textTheme.bodyLarge
                     ?.copyWith(color: context.colorScheme.onSurfaceVariant),
               ),
-              if (upcomingTasks.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xxl),
-                SectionHeader(
-                  title: 'Upcoming focus',
-                  count: upcomingTasks.length,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _UpcomingCard(tasks: upcomingTasks),
+              if (next != null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                _NextCard(task: next),
               ],
-              const SizedBox(height: AppSpacing.xxl),
+              if (overdue.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xl),
+                SectionHeader(
+                  title: 'Overdue',
+                  count: day.overdue.length,
+                  action: TextButton(
+                    onPressed: () => rescheduleTasks(context, ref, day.overdue),
+                    child: const Text('Reschedule'),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                for (final task in overdue) _buildCard(task, isOverdue: true),
+                if (day.overdue.length > _collapsedOverdueCount)
+                  TextButton(
+                    onPressed: () =>
+                        setState(() => _showAllOverdue = !_showAllOverdue),
+                    child: Text(_showAllOverdue ? 'Show less' : 'Show all'),
+                  ),
+              ],
+              const SizedBox(height: AppSpacing.xl),
               SectionHeader(title: 'To-dos', count: tasks.length),
               const SizedBox(height: AppSpacing.xs),
               SingleChildScrollView(
@@ -151,23 +167,16 @@ class _DashboardState extends ConsumerState<_Dashboard> {
               if (tasks.isEmpty)
                 taskState.isLoading && taskState.tasks.isEmpty
                     ? const Center(child: CircularProgressIndicator())
-                    : const EmptyState(
+                    : EmptyState(
                         icon: Icons.task_alt,
-                        message: 'No tasks for this selection',
+                        message: _categoryFilter != null
+                            ? 'No tasks in this category'
+                            : next != null
+                                ? 'Nothing else planned today'
+                                : 'Nothing left to do today',
                       )
               else
-                for (final task in tasks)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: TaskCard(
-                      task: task,
-                      onTap: () =>
-                          context.push(RouteLocation.modifyTask, extra: task),
-                      onToggle: () => ref
-                          .read(taskProvider.notifier)
-                          .updateTask(task.copyWith(isCompleted: true)),
-                    ),
-                  ),
+                for (final task in tasks) _buildCard(task),
               const SizedBox(height: AppSpacing.fabClearance),
             ],
           ),
@@ -175,6 +184,16 @@ class _DashboardState extends ConsumerState<_Dashboard> {
       ],
     );
   }
+
+  Widget _buildCard(Task task, {bool isOverdue = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: TaskCard(
+          task: task,
+          isOverdue: isOverdue,
+          onTap: () => context.push(RouteLocation.modifyTask, extra: task),
+          onToggle: () => toggleTask(context, ref, task),
+        ),
+      );
 }
 
 class _Header extends ConsumerWidget {
@@ -229,74 +248,75 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// The next task of the day, then the times of the ones that follow.
-class _UpcomingCard extends StatelessWidget {
-  const _UpcomingCard({required this.tasks});
+/// The next task of the day, with what to do about it.
+class _NextCard extends ConsumerWidget {
+  const _NextCard({required this.task});
 
-  final List<Task> tasks;
+  final Task task;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final text = context.textTheme;
-    final next = tasks.first;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        gradient: LinearGradient(
-          colors: [colors.heroStart, colors.heroEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Material(
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [colors.heroStart, colors.heroEnd],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  next.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium?.copyWith(color: colors.onHero),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              AppBadge(
-                label: 'NEXT',
-                backgroundColor: colors.onHero,
-                foregroundColor: colors.heroStart,
-              ),
-            ],
-          ),
-          Text(
-            next.time.isNotEmpty ? next.time : 'No time set',
-            style: text.bodyMedium?.copyWith(color: colors.onHeroMuted),
-          ),
-          for (final task in tasks.skip(1)) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Row(
+        child: InkWell(
+          onTap: () => context.push(RouteLocation.modifyTask, extra: task),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    task.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(color: colors.onHeroMuted),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
                 Text(
-                  task.time.isNotEmpty ? task.time : '--:--',
-                  style: text.bodySmall?.copyWith(color: colors.onHeroMuted),
+                  'Next at ${task.time}',
+                  style: text.labelLarge?.copyWith(color: colors.onHeroMuted),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  task.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.headlineSmall?.copyWith(color: colors.onHero),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: colors.onHero,
+                        foregroundColor: colors.heroStart,
+                      ),
+                      onPressed: () =>
+                          context.push(RouteLocation.focus, extra: task),
+                      icon: const Icon(Icons.timer_outlined),
+                      label: const Text('Start focus'),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.onHero,
+                        minimumSize: const Size(64, 52),
+                      ),
+                      onPressed: () => toggleTask(context, ref, task),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Done'),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

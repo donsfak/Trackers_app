@@ -36,10 +36,6 @@ class Helpers {
     return DateFormat('d MMM').format(date);
   }
 
-  // Vérifie si une tâche correspond à la date sélectionnée
-  static bool isTaskFromSelectedDate(Task task, DateTime selectedDate) =>
-      DateUtils.isSameDay(task.date, selectedDate);
-
   // Permet à l'utilisateur de sélectionner une date
   static Future<void> selectDate(BuildContext context, WidgetRef ref) async {
     final initialDate = ref.read(dateProvider);
