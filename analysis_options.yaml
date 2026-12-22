@@ -7,6 +7,17 @@
 
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    # flutter/material is deprecated in favour of package:material_ui, but
+    # table_calendar, percent_indicator and flutter_markdown still build on
+    # it: mixing both copies breaks Material ancestors and the theme.
+    # Switch to material_ui once they have.
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:

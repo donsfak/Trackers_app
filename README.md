@@ -4,13 +4,11 @@ This project aims to master FLUTTER functionalities such as "flutter_river pod",
 In a friendly and easy-to-use interface, we have managed to implement the CRUD functions (create, read, update and delete) through gestures.
 In addition to this, we added the tracking functionality used today 'heatmap' to get an overview of the frequency of use.
 
-## Setup
+## AI assistant
 
-The app does not build without a `.env` file:
-
-```bash
-cp .env.example .env
-```
+The assistant runs on the phone: Qwen3 0.6B (Apache 2.0) through
+`flutter_gemma`. There is no API key. The model (about 590 MB) is downloaded
+once, when the user asks for it, then works offline.
 
 - Design system: [docs/design-system.md](docs/design-system.md)
 - Code review and design audit: [docs/audit-2026-12.md](docs/audit-2026-12.md)

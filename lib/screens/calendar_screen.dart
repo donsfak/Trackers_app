@@ -80,7 +80,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
           onDaySelected: (selectedDay, focusedDay) {
             if (!isSameDay(selectedDate, selectedDay)) {
-              ref.read(dateProvider.notifier).state = selectedDay;
+              ref.read(dateProvider.notifier).selectDay(selectedDay);
             }
           },
           onFormatChanged: (format) {

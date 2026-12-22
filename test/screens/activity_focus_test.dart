@@ -47,6 +47,24 @@ void main() {
     });
   });
 
+  testWidgets('the timer keeps running after leaving the screen',
+      (tester) async {
+    var now = DateTime(2026, 5, 10, 9);
+    await withClock(Clock(() => now), () async {
+      await pump(tester, const FocusScreen());
+      await tester.tap(find.byTooltip('Start'));
+      await pump(tester, const SizedBox());
+      expect(find.byType(FocusScreen), findsNothing);
+
+      now = now.add(const Duration(minutes: 10));
+      await tester.pump(const Duration(seconds: 1));
+      await pump(tester, const FocusScreen());
+      expect(find.text('15:00'), findsOneWidget);
+      expect(find.text('Running'), findsOneWidget);
+      await tester.tap(find.byTooltip('Pause'));
+    });
+  });
+
   testWidgets('a day of the heatmap tells its count', (tester) async {
     final today = DateUtils.dateOnly(DateTime.now());
     await pump(tester, const ActivityView(), [

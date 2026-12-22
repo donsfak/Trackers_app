@@ -33,7 +33,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     // Home stays mounted under every other route, so a failed action is
     // reported from here whichever screen started it.
-    ref.listen(taskProvider.select((state) => state.error), (_, error) {
+    ref.listen<String?>(taskProvider.select((state) => state.error),
+        (_, error) {
       if (error != null) AppAlert.showError(context, error);
     });
 
@@ -129,6 +130,10 @@ class _DashboardState extends ConsumerState<_Dashboard> {
                 style: context.textTheme.bodyLarge
                     ?.copyWith(color: context.colorScheme.onSurfaceVariant),
               ),
+              if (ref.watch(focusTimerProvider.select((s) => s.isRunning))) ...[
+                const SizedBox(height: AppSpacing.xl),
+                const _FocusBanner(),
+              ],
               if (next != null) ...[
                 const SizedBox(height: AppSpacing.xl),
                 _NextCard(task: next),
@@ -250,6 +255,80 @@ class _Header extends ConsumerWidget {
                 .setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The focus session running in the background; tapping it goes back to it.
+class _FocusBanner extends ConsumerWidget {
+  const _FocusBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(focusTimerProvider);
+    final colors = context.colorScheme;
+    final task = session.task;
+    final time =
+        AppBadge(label: session.remainingLabel, icon: Icons.access_time);
+    // With large text, the time goes under the title, as on TaskCard.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.2;
+
+    return Material(
+      color: colors.surfaceContainer,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(RouteLocation.focus, extra: task),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.timer_outlined,
+                  color: session.mode == FocusMode.focus
+                      ? context.appColors.accent
+                      : context.appColors.success,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${session.mode.label} in progress',
+                        style: context.textTheme.titleMedium,
+                      ),
+                      if (task != null)
+                        Text(
+                          task.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      if (stacked) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        time,
+                      ],
+                    ],
+                  ),
+                ),
+                if (!stacked) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  time,
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
