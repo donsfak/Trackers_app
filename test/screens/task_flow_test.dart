@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trackers_app/app/trackers_app.dart';
 import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/providers/providers.dart';
+import 'package:trackers_app/screens/focus_screen.dart';
 import 'package:trackers_app/utils/utils.dart';
 import 'package:trackers_app/widgets/widgets.dart';
 
@@ -161,5 +162,21 @@ void main() {
     expect(find.text('Tasks for 15 Jun 2030', skipOffstage: false),
         findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('home shows a running focus session and leads back to it',
+      (tester) async {
+    final container = await pumpApp(tester, FakeTaskRepository());
+    expect(find.text('Focus in progress'), findsNothing);
+
+    container.read(focusTimerProvider.notifier).start();
+    await tester.pump();
+    expect(find.text('Focus in progress'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+
+    await tester.tap(find.text('Focus in progress'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FocusScreen), findsOneWidget);
+    container.read(focusTimerProvider.notifier).reset();
   });
 }
