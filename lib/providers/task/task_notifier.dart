@@ -29,13 +29,15 @@ class TaskNotifier extends StateNotifier<TaskState> {
     if (mounted && state.error == null) await _reminders.syncAll(state.tasks);
   }
 
-  Future<void> createTask(Task task) async {
+  /// Resolves to false when the task was not saved.
+  Future<bool> createTask(Task task) async {
     // Début action, indiquer chargement, effacer erreur précédente
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final id = await _repository.createTask(task);
       await _reminders.sync(task.copyWith(id: id));
       await getTasks(); // Recharge la liste (met à jour loading/success)
+      return true;
     } on RepositoryException catch (e) {
       // Erreur spécifique du Repository attrapée
       debugPrint("TaskNotifier createTask Repo Error: $e");
@@ -43,12 +45,14 @@ class TaskNotifier extends StateNotifier<TaskState> {
           isLoading: false,
           error:
               e.message); // Met à jour l'état avec le message d'erreur du Repo
+      return false;
     } catch (e) {
       // Attraper toute autre erreur inattendue
       debugPrint("TaskNotifier createTask Unexpected Error: $e");
       state = state.copyWith(
           isLoading: false,
           error: "The task could not be created."); // Message générique
+      return false;
     }
   }
 
