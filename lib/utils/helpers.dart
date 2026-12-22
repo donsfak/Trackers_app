@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:trackers_app/providers/date_provider.dart';
-import 'package:trackers_app/providers/time_provider.dart';
 import '../data/models/task.dart';
 
 class Helpers {
@@ -34,33 +31,6 @@ class Helpers {
       return DateFormat('d MMM yyyy').format(date);
     }
     return DateFormat('d MMM').format(date);
-  }
-
-  // Permet à l'utilisateur de sélectionner une date
-  static Future<void> selectDate(BuildContext context, WidgetRef ref) async {
-    final initialDate = ref.read(dateProvider);
-    DateTime? pickedDate = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: firstDate,
-      lastDate: lastDate,
-    );
-
-    if (pickedDate != null) {
-      ref.read(dateProvider.notifier).state = pickedDate;
-    }
-  }
-
-  // Permet à l'utilisateur de sélectionner une heure
-  static Future<void> selectTime(BuildContext context, WidgetRef ref) async {
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: ref.read(timeProvider),
-    );
-
-    if (pickedTime != null) {
-      ref.read(timeProvider.notifier).state = pickedTime;
-    }
   }
 
   // Convertit une String en TimeOfDay. Accepte "6:00 AM", quel que soit

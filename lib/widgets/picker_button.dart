@@ -11,6 +11,8 @@ class PickerButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.iconColor,
+    this.onCleared,
+    this.clearTooltip,
   });
 
   final IconData icon;
@@ -21,10 +23,14 @@ class PickerButton extends StatelessWidget {
   final VoidCallback onPressed;
   final Color? iconColor;
 
+  /// Removes the value. Null when there is none, or when it is required.
+  final VoidCallback? onCleared;
+  final String? clearTooltip;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    return Tooltip(
+    final button = Tooltip(
       message: tooltip,
       child: OutlinedButton.icon(
         onPressed: onPressed,
@@ -43,6 +49,18 @@ class PickerButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (onCleared == null) return button;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button,
+        IconButton(
+          onPressed: onCleared,
+          tooltip: clearTooltip,
+          icon: const Icon(Icons.close, size: AppIconSize.md),
+        ),
+      ],
     );
   }
 }
