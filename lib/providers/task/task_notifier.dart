@@ -37,7 +37,7 @@ class TaskNotifier extends StateNotifier<TaskState> {
       debugPrint("TaskNotifier createTask Unexpected Error: $e");
       state = state.copyWith(
           isLoading: false,
-          error: "Impossible de créer la tâche."); // Message générique
+          error: "The task could not be created."); // Message générique
     }
   }
 
@@ -52,7 +52,7 @@ class TaskNotifier extends StateNotifier<TaskState> {
     } catch (e) {
       debugPrint("TaskNotifier updateTask Unexpected Error: $e");
       state = state.copyWith(
-          isLoading: false, error: "Impossible de mettre à jour la tâche.");
+          isLoading: false, error: "The task could not be updated.");
     }
   }
 
@@ -67,7 +67,7 @@ class TaskNotifier extends StateNotifier<TaskState> {
     } catch (e) {
       debugPrint("TaskNotifier deleteTask Unexpected Error: $e");
       state = state.copyWith(
-          isLoading: false, error: "Impossible de supprimer la tâche.");
+          isLoading: false, error: "The task could not be deleted.");
     }
   }
 
@@ -86,7 +86,7 @@ class TaskNotifier extends StateNotifier<TaskState> {
       debugPrint("TaskNotifier getTasks Unexpected Error: $e");
       state = state.copyWith(
           isLoading: false,
-          error: "Erreur chargement tâches."); // Erreur générique
+          error: "Your tasks could not be loaded."); // Erreur générique
     }
   }
 }

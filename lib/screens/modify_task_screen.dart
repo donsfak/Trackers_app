@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:trackers_app/config/routes/route_location.dart';
+import 'package:trackers_app/config/theme/app_tokens.dart';
 import 'package:trackers_app/data/models/task.dart';
 import 'package:trackers_app/providers/category_provider.dart';
 import 'package:trackers_app/providers/date_provider.dart';
 import 'package:trackers_app/providers/task/task_provider.dart';
 import 'package:trackers_app/providers/time_provider.dart';
 import 'package:trackers_app/utils/utils.dart';
+import 'package:trackers_app/widgets/widgets.dart';
 
 class ModifyTaskScreen extends ConsumerStatefulWidget {
   final Task task;
@@ -41,7 +41,7 @@ class _ModifyTaskScreenState extends ConsumerState<ModifyTaskScreen> {
     Future.microtask(() {
       ref.read(dateProvider.notifier).state = widget.task.date;
       ref.read(timeProvider.notifier).state =
-          Helpers.stringToTimeOfDay(widget.task.time);
+          Helpers.stringToTimeOfDay(widget.task.time) ?? TimeOfDay.now();
       ref.read(categoryProvider.notifier).state = widget.task.category;
     });
   }
@@ -55,221 +55,111 @@ class _ModifyTaskScreenState extends ConsumerState<ModifyTaskScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Force Premium Dark Aesthetics
-    final bgColor = Colors.black;
-    final cardColor = Colors.grey[900];
-
-    // Watch Providers for State
+    final colors = context.colorScheme;
     final selectedCategory = ref.watch(categoryProvider);
-    final selectedDate = ref.watch(dateProvider);
-    final selectedTime = ref.watch(timeProvider);
 
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text(
-          'Edit Task',
-          style: GoogleFonts.poppins(
-              color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
-        ),
+        title: const Text('Edit Task'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            color: colors.error,
+            tooltip: 'Delete task',
+            onPressed: _isSaving ? null : _deleteTask,
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Title Input
               TextField(
                 controller: _titleController,
-                style: GoogleFonts.poppins(
-                  textStyle:
-                      Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                ),
-                decoration: InputDecoration(
+                style: context.textTheme.headlineSmall,
+                decoration: const InputDecoration(
                   hintText: 'What needs to be done?',
-                  hintStyle: TextStyle(color: Colors.grey[600]),
                   border: InputBorder.none,
                 ),
                 maxLines: null,
+                textCapitalization: TextCapitalization.sentences,
               ),
-              const SizedBox(height: 24),
-
-              // 2. Category Chips
-              Text('Category',
-                  style: GoogleFonts.poppins(color: Colors.grey, fontSize: 16)),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: TaskCategories.values.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final cat = TaskCategories.values[index];
-                    final isSelected = selectedCategory == cat;
-                    final color =
-                        cat.color; // Using extension getter from TaskCategories
-
-                    return ChoiceChip(
-                      label: Text(
-                        cat.name.capitalize(),
-                        style: GoogleFonts.poppins(
-                            color: isSelected ? Colors.white : Colors.grey),
+              const SizedBox(height: AppSpacing.xl),
+              const SectionHeader(title: 'Category'),
+              const SizedBox(height: AppSpacing.xs),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: AppSpacing.xs,
+                  children: [
+                    for (final category in TaskCategories.values)
+                      CategoryChip(
+                        category: category,
+                        isSelected: selectedCategory == category,
+                        onSelected: () => ref
+                            .read(categoryProvider.notifier)
+                            .state = category,
                       ),
-                      selected: isSelected,
-                      selectedColor: color,
-                      backgroundColor: Colors.grey[900],
-                      shape: StadiumBorder(
-                          side: BorderSide(
-                              color: isSelected
-                                  ? Colors.transparent
-                                  : Colors.grey[800]!)),
-                      onSelected: (selected) {
-                        if (selected) {
-                          ref.read(categoryProvider.notifier).state = cat;
-                        }
-                      },
-                    );
-                  },
+                  ],
                 ),
               ),
-              const SizedBox(height: 32),
-
-              // 3. Details Grid
-              Text('Details',
-                  style: GoogleFonts.poppins(color: Colors.grey, fontSize: 16)),
-              const SizedBox(height: 12),
-              Row(
+              const SizedBox(height: AppSpacing.xl),
+              const SectionHeader(title: 'Details'),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
                 children: [
-                  Expanded(
-                    child: _buildDetailCard(
-                      icon: Icons.calendar_today,
-                      title: DateFormat.yMMMd().format(selectedDate),
-                      subtitle: 'Date',
-                      onTap: () => Helpers.selectDate(context, ref),
-                    ),
+                  PickerButton(
+                    icon: Icons.calendar_today,
+                    label: Helpers.dateToString(ref.watch(dateProvider)),
+                    tooltip: 'Change date',
+                    onPressed: () => Helpers.selectDate(context, ref),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildDetailCard(
-                      icon: Icons.access_time,
-                      title: Helpers.timeToString(selectedTime),
-                      subtitle: 'Time',
-                      onTap: () async {
-                        final picked = await showTimePicker(
-                            context: context, initialTime: selectedTime);
-                        if (picked != null) {
-                          ref.read(timeProvider.notifier).state = picked;
-                        }
-                      },
-                    ),
+                  PickerButton(
+                    icon: Icons.access_time,
+                    label: Helpers.timeToString(ref.watch(timeProvider)),
+                    tooltip: 'Change time',
+                    onPressed: () => Helpers.selectTime(context, ref),
                   ),
                 ],
               ),
-
-              const SizedBox(height: 24),
-              // 4. Note Input
+              const SizedBox(height: AppSpacing.md),
               Container(
                 decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(16),
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
                 child: TextField(
                   controller: _noteController,
-                  style: GoogleFonts.poppins(color: Colors.white),
                   decoration: const InputDecoration(
                     hintText: 'Add a note...',
-                    icon: Icon(Icons.notes, color: Colors.grey),
+                    icon: Icon(Icons.notes),
                     border: InputBorder.none,
                   ),
                   maxLines: 4,
                   minLines: 1,
                 ),
               ),
-              const SizedBox(height: 32),
-
-              // 4.5 Focus Action
-              GestureDetector(
-                onTap: () =>
+              const SizedBox(height: AppSpacing.xxl),
+              AppButton(
+                label: 'Start Focus Session',
+                icon: Icons.timer_outlined,
+                variant: AppButtonVariant.secondary,
+                onPressed: () =>
                     context.push(RouteLocation.focus, extra: widget.task),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                        colors: [Colors.cyan, Colors.purpleAccent]),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.purpleAccent.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.timer, color: Colors.white),
-                      const SizedBox(width: 12),
-                      Text("Start Focus Session",
-                          style: GoogleFonts.poppins(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16)),
-                    ],
-                  ),
-                ),
               ),
-              const SizedBox(height: 32),
-
-              // 5. Action Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.redAccent),
-                    onPressed: _deleteTask,
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => context.pop(),
-                    child: Text('Cancel',
-                        style: GoogleFonts.poppins(color: Colors.grey)),
-                  ),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: _isSaving ? null : _updateTask,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 32, vertical: 16),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2))
-                        : Text('Update Task',
-                            style: GoogleFonts.poppins(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold)),
-                  ),
-                ],
+              const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                label: _isSaving ? 'Updating...' : 'Update Task',
+                icon: Icons.check,
+                isLoading: _isSaving,
+                onPressed: _updateTask,
               ),
             ],
           ),
@@ -278,41 +168,11 @@ class _ModifyTaskScreenState extends ConsumerState<ModifyTaskScreen> {
     );
   }
 
-  Widget _buildDetailCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.grey[900],
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: Colors.grey[400], size: 20),
-            const SizedBox(height: 8),
-            Text(title,
-                style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16)),
-            const SizedBox(height: 4),
-            Text(subtitle,
-                style:
-                    GoogleFonts.poppins(color: Colors.grey[600], fontSize: 12)),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _updateTask() async {
+    if (_titleController.text.trim().isEmpty) {
+      AppAlert.showError(context, 'Title required');
+      return;
+    }
     setState(() => _isSaving = true);
     try {
       final updatedTask = widget.task.copyWith(
@@ -323,11 +183,9 @@ class _ModifyTaskScreenState extends ConsumerState<ModifyTaskScreen> {
         category: ref.read(categoryProvider),
       );
       await ref.read(taskProvider.notifier).updateTask(updatedTask);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Task Updated')));
-        context.pop();
-      }
+      if (!mounted || ref.read(taskProvider).error != null) return;
+      AppAlert.showMessage(context, 'Task updated!');
+      context.pop();
     } catch (e) {
       debugPrint("Error updating: $e");
     } finally {
@@ -335,9 +193,11 @@ class _ModifyTaskScreenState extends ConsumerState<ModifyTaskScreen> {
     }
   }
 
-  void _deleteTask() {
-    // Show confirmation dialog if needed, for now straight delete
-    ref.read(taskProvider.notifier).deleteTask(widget.task);
+  void _deleteTask() async {
+    if (!await AppAlert.confirmDelete(context, widget.task.title)) return;
+    await ref.read(taskProvider.notifier).deleteTask(widget.task);
+    if (!mounted || ref.read(taskProvider).error != null) return;
+    AppAlert.showMessage(context, 'Task deleted!');
     context.pop();
   }
 }

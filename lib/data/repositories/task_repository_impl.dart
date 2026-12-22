@@ -32,11 +32,11 @@ class TaskRepositoryImpl implements TaskRepository {
     } on DataSourceException catch (e, stackTrace) {
       _logger.e("Repository Error createTask: DataSource failed",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Impossible de créer la tâche.", e);
+      throw RepositoryException("The task could not be created.", e);
     } catch (e, stackTrace) {
       _logger.e("Unexpected Repository Error createTask",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Erreur inattendue lors de la création.", e);
+      throw RepositoryException("The task could not be created.", e);
     }
   }
 
@@ -48,11 +48,11 @@ class TaskRepositoryImpl implements TaskRepository {
     } on DataSourceException catch (e, stackTrace) {
       _logger.e("Repository Error updateTask: DataSource failed",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Impossible de mettre à jour la tâche.", e);
+      throw RepositoryException("The task could not be updated.", e);
     } catch (e, stackTrace) {
       _logger.e("Unexpected Repository Error updateTask",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Erreur inattendue lors de la mise à jour.", e);
+      throw RepositoryException("The task could not be updated.", e);
     }
   }
 
@@ -65,11 +65,11 @@ class TaskRepositoryImpl implements TaskRepository {
     } on DataSourceException catch (e, stackTrace) {
       _logger.e("Repository Error deleteTask: DataSource failed",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Impossible de supprimer la tâche.", e);
+      throw RepositoryException("The task could not be deleted.", e);
     } catch (e, stackTrace) {
       _logger.e("Unexpected Repository Error deleteTask",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Erreur inattendue lors de la suppression.", e);
+      throw RepositoryException("The task could not be deleted.", e);
     }
   }
 
@@ -82,12 +82,11 @@ class TaskRepositoryImpl implements TaskRepository {
     } on DataSourceException catch (e, stackTrace) {
       _logger.e("Repository Error getAllTasks: DataSource failed",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException("Impossible de récupérer les tâches.", e);
+      throw RepositoryException("Your tasks could not be loaded.", e);
     } catch (e, stackTrace) {
       _logger.e("Unexpected Repository Error getAllTasks",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException(
-          "Erreur inattendue lors de la récupération des tâches.", e);
+      throw RepositoryException("Your tasks could not be loaded.", e);
     }
   }
 
@@ -101,13 +100,11 @@ class TaskRepositoryImpl implements TaskRepository {
     } on DataSourceException catch (e, stackTrace) {
       _logger.e("Repository Error getTasksCountByDate: DataSource failed",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException(
-          "Impossible de récupérer les données pour la heatmap.", e);
+      throw RepositoryException("Your activity could not be loaded.", e);
     } catch (e, stackTrace) {
       _logger.e("Unexpected Repository Error getTasksCountByDate",
           error: e, stackTrace: stackTrace);
-      throw RepositoryException(
-          "Erreur inattendue lors de la récupération pour la heatmap.", e);
+      throw RepositoryException("Your activity could not be loaded.", e);
     }
   }
 }
