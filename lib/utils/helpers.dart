@@ -1,13 +1,16 @@
-// ignore_for_file: avoid_print
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:trackers_app/providers/date_provider.dart';
+import 'package:trackers_app/providers/time_provider.dart';
 import '../data/models/task.dart';
 
 class Helpers {
   Helpers._();
+
+  // Bornes communes au sélecteur de date et au calendrier
+  static final DateTime firstDate = DateTime(2024);
+  static final DateTime lastDate = DateTime(2090);
 
   // Convertit TimeOfDay en String (ex: "6:00 AM")
   static String timeToString(TimeOfDay time) {
@@ -34,32 +37,8 @@ class Helpers {
   }
 
   // Vérifie si une tâche correspond à la date sélectionnée
-  static bool isTaskFromSelectedDate(Task task, DateTime selectedDate) {
-    final DateTime taskDate =
-        _stringToDateTime(DateFormat('MMM dd, yyyy').format(task.date));
-    final DateTime normalizedSelectedDate = DateTime(
-      selectedDate.year,
-      selectedDate.month,
-      selectedDate.day,
-    );
-    print('Date de la tâche: ${task.date}');
-    print('Date convertie: $taskDate');
-    print('Date sélectionnée normalisée: $normalizedSelectedDate');
-    return taskDate.year == normalizedSelectedDate.year &&
-        taskDate.month == normalizedSelectedDate.month &&
-        taskDate.day == normalizedSelectedDate.day;
-  }
-
-  // Convertit une String en DateTime
-  static DateTime _stringToDateTime(String dateString) {
-    try {
-      return DateFormat('MMM dd, yyyy')
-          .parse(dateString); // Format correspondant à "Feb 24, 2025"
-    } catch (e) {
-      print('Erreur de parsing de la date: $e');
-      return DateTime.now(); // Retourne la date actuelle en cas d'erreur
-    }
-  }
+  static bool isTaskFromSelectedDate(Task task, DateTime selectedDate) =>
+      DateUtils.isSameDay(task.date, selectedDate);
 
   // Permet à l'utilisateur de sélectionner une date
   static Future<void> selectDate(BuildContext context, WidgetRef ref) async {
@@ -67,8 +46,8 @@ class Helpers {
     DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: initialDate,
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2090),
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
 
     if (pickedDate != null) {
@@ -76,9 +55,46 @@ class Helpers {
     }
   }
 
-  // Convertit une String en TimeOfDay
-  static TimeOfDay stringToTimeOfDay(String time) {
-    final format = DateFormat.jm(); // Format "6:00 AM"
-    return TimeOfDay.fromDateTime(format.parse(time));
+  // Permet à l'utilisateur de sélectionner une heure
+  static Future<void> selectTime(BuildContext context, WidgetRef ref) async {
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: ref.read(timeProvider),
+    );
+
+    if (pickedTime != null) {
+      ref.read(timeProvider.notifier).state = pickedTime;
+    }
+  }
+
+  // Convertit une String en TimeOfDay. Accepte "6:00 AM", quel que soit
+  // l'espace utilisé (intl écrit U+202F), et "14:30".
+  // Renvoie null si le texte n'est pas une heure.
+  static TimeOfDay? stringToTimeOfDay(String time) {
+    final match =
+        RegExp(r'^(\d{1,2}):(\d{2})\s*([AP]M)?$', caseSensitive: false)
+            .firstMatch(time.trim());
+    if (match == null) return null;
+    var hour = int.parse(match[1]!);
+    final minute = int.parse(match[2]!);
+    final period = match[3]?.toUpperCase();
+    if (minute > 59) return null;
+    if (period == null) {
+      if (hour > 23) return null;
+    } else {
+      if (hour < 1 || hour > 12) return null;
+      hour = hour % 12 + (period == 'PM' ? 12 : 0);
+    }
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  // Ordre chronologique dans une journée ; les tâches sans heure à la fin
+  static int compareByTime(Task a, Task b) {
+    int minutes(Task task) {
+      final time = stringToTimeOfDay(task.time);
+      return time == null ? 24 * 60 : time.hour * 60 + time.minute;
+    }
+
+    return minutes(a).compareTo(minutes(b));
   }
 }

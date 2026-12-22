@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:trackers_app/config/theme/app_tokens.dart';
 import 'package:trackers_app/data/data.dart';
+import 'package:trackers_app/widgets/widgets.dart';
 import 'package:trackers_app/providers/providers.dart';
 import 'package:intl/intl.dart';
 import 'package:trackers_app/utils/utils.dart';
@@ -146,8 +148,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
         title: title,
         note: note,
         date: date, // Correct: DateTime
-        time:
-            '${time.hour}:${time.minute.toString().padLeft(2, '0')}', // Format simple
+        time: Helpers.timeToString(time),
         category: TaskCategories
             .home, // Correct: Enum value directly or via extension
         isCompleted: false,
@@ -158,9 +159,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
           .createTask(newTask); // Correct: createTask
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Task "$title" created!')),
-        );
+        AppAlert.showMessage(context, 'Task "$title" created!');
       }
     } catch (e) {
       debugPrint('Error creating task: $e');
@@ -172,7 +171,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: AppDurations.scroll,
           curve: Curves.easeOut,
         );
       }
@@ -190,54 +189,63 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(16),
-              itemCount: _history.length,
-              itemBuilder: (context, index) {
-                final item = _history[index];
-                final isUser = item.role == 'user';
-                return Align(
-                  alignment:
-                      isUser ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(12),
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isUser
-                          ? colors.primaryContainer
-                          : colors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(16).copyWith(
-                        bottomRight:
-                            isUser ? Radius.zero : const Radius.circular(16),
-                        bottomLeft:
-                            !isUser ? Radius.zero : const Radius.circular(16),
-                      ),
-                    ),
-                    child: MarkdownBody(
-                      data: item.message,
-                      styleSheet: MarkdownStyleSheet(
-                        p: TextStyle(
+            child: _history.isEmpty
+                ? const EmptyState(
+                    icon: Icons.auto_fix_high,
+                    message: 'Describe a task and its date to create it.',
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    itemCount: _history.length,
+                    itemBuilder: (context, index) {
+                      final item = _history[index];
+                      final isUser = item.role == 'user';
+                      return Align(
+                        alignment: isUser
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+                          ),
+                          decoration: BoxDecoration(
                             color: isUser
-                                ? colors.onPrimaryContainer
-                                : colors.onSecondaryContainer),
-                      ),
-                    ),
+                                ? colors.primaryContainer
+                                : colors.secondaryContainer,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.lg).copyWith(
+                              bottomRight: isUser
+                                  ? Radius.zero
+                                  : const Radius.circular(AppRadius.lg),
+                              bottomLeft: !isUser
+                                  ? Radius.zero
+                                  : const Radius.circular(AppRadius.lg),
+                            ),
+                          ),
+                          child: MarkdownBody(
+                            data: item.message,
+                            styleSheet: MarkdownStyleSheet(
+                              p: context.textTheme.bodyMedium?.copyWith(
+                                  color: isUser
+                                      ? colors.onPrimaryContainer
+                                      : colors.onSecondaryContainer),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
           if (_loading)
             const Padding(
-              padding: EdgeInsets.all(8.0),
+              padding: EdgeInsets.all(AppSpacing.xs),
               child: LinearProgressIndicator(),
             ),
           Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(AppSpacing.xs),
             child: Row(
               children: [
                 Expanded(
@@ -246,17 +254,18 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                     decoration: InputDecoration(
                       hintText: 'Ask me to create a task...',
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 10),
+                          horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
                     ),
                     onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.xs),
                 IconButton.filled(
-                  onPressed: _sendMessage,
+                  onPressed: _loading ? null : _sendMessage,
+                  tooltip: 'Send',
                   icon: const Icon(Icons.send),
                 ),
               ],

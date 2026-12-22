@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:trackers_app/config/theme/app_tokens.dart';
 import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/providers/providers.dart';
 import 'package:trackers_app/utils/utils.dart';
+import 'package:trackers_app/widgets/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class CreateTaskScreen extends ConsumerStatefulWidget {
@@ -46,9 +47,7 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
   Future<void> _analyzeTaskWithAI() async {
     final text = _titleController.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please enter a task title to analyze')),
-      );
+      AppAlert.showError(context, 'Please enter a task title to analyze');
       return;
     }
 
@@ -96,59 +95,36 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(
-                  'AI analysis simulation complete (Implement JSON parsing)')),
-        );
+        AppAlert.showMessage(context,
+            'AI analysis simulation complete (Implement JSON parsing)');
       }
     } catch (e) {
       debugPrint('AI Error: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('AI Analysis failed: $e')),
-        );
+        AppAlert.showError(context, 'AI Analysis failed: $e');
       }
     } finally {
-      setState(() => _isAnalyzing = false);
+      if (mounted) setState(() => _isAnalyzing = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Theme-aware colors
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Background color based on theme (white or dark grey)
-    final bgColor = isDark ? Colors.black : colorScheme.surface;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final colors = context.colorScheme;
+    final category = ref.watch(categoryProvider);
 
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text(
-          'New Task',
-          style: GoogleFonts.poppins(
-              color: isDark ? Colors.white : Colors.black,
-              fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back,
-              color: isDark ? Colors.white : Colors.black),
-          onPressed: () => context.pop(),
-        ),
+        title: const Text('New Task'),
         actions: [
           IconButton(
             icon: _isAnalyzing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.purpleAccent))
-                : const Icon(Icons.auto_fix_high, color: Colors.purpleAccent),
+                ? const SizedBox.square(
+                    dimension: AppIconSize.md,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.auto_fix_high),
+            color: context.appColors.accent,
             tooltip: 'Auto-fill with AI',
             onPressed: _isAnalyzing ? null : _analyzeTaskWithAI,
           )
@@ -156,203 +132,76 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Main Task Card
               Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    if (!isDark)
-                      BoxShadow(
-                        color: Colors.grey.withValues(alpha: 0.1),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                  ],
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header: Checkbox + Title
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Visual Checkbox (Decorative)
-                          Container(
-                            margin: const EdgeInsets.only(top: 12, right: 16),
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDark
-                                    ? Colors.grey[600]!
-                                    : Colors.grey[400]!,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                          // Title Input
-                          Expanded(
-                            child: TextField(
-                              controller: _titleController,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color:
-                                        isDark ? Colors.white : Colors.black87,
-                                  ),
-                              decoration: InputDecoration(
-                                hintText: 'What needs to be done?',
-                                hintStyle: TextStyle(
-                                  color: isDark
-                                      ? Colors.grey[600]
-                                      : Colors.grey[400],
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                              maxLines: null,
-                              textCapitalization: TextCapitalization.sentences,
-                            ),
-                          ),
-                        ],
+                    TextField(
+                      controller: _titleController,
+                      style: context.textTheme.headlineSmall,
+                      decoration: const InputDecoration(
+                        hintText: 'What needs to be done?',
+                        border: InputBorder.none,
                       ),
+                      maxLines: null,
+                      textCapitalization: TextCapitalization.sentences,
                     ),
-
-                    // Divider
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 8),
-                      child: Divider(
-                          color: isDark ? Colors.grey[800] : Colors.grey[100]),
+                    const Divider(),
+                    TextField(
+                      controller: _noteController,
+                      decoration: const InputDecoration(
+                        hintText: 'Add a note...',
+                        icon: Icon(Icons.notes),
+                        border: InputBorder.none,
+                      ),
+                      maxLines: null,
+                      minLines: 2,
                     ),
-
-                    // Note Input
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(60, 0, 20, 20),
-                      child: TextField(
-                        controller: _noteController,
-                        style: TextStyle(
-                          color: isDark ? Colors.grey[300] : Colors.grey[700],
-                          fontSize: 15,
+                    const Divider(),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      children: [
+                        PickerButton(
+                          icon: Icons.calendar_today,
+                          label: Helpers.dateToString(ref.watch(dateProvider),
+                              showYear: false),
+                          tooltip: 'Change date',
+                          onPressed: () => Helpers.selectDate(context, ref),
                         ),
-                        decoration: InputDecoration(
-                          hintText: 'Description',
-                          hintStyle: TextStyle(color: Colors.grey[500]),
-                          border: InputBorder.none,
-                          icon: Icon(Icons.notes,
-                              color:
-                                  isDark ? Colors.grey[600] : Colors.grey[400],
-                              size: 20),
+                        PickerButton(
+                          icon: Icons.access_time,
+                          label: Helpers.timeToString(ref.watch(timeProvider)),
+                          tooltip: 'Change time',
+                          onPressed: () => Helpers.selectTime(context, ref),
                         ),
-                        maxLines: null,
-                        minLines: 2,
-                      ),
-                    ),
-
-                    // Action Bar (Bottom of Card)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.grey[900]!.withValues(alpha: 0.5)
-                            : Colors.grey[50]!,
-                        borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(24)),
-                        border: Border(
-                          top: BorderSide(
-                            color:
-                                isDark ? Colors.grey[800]! : Colors.grey[100]!,
-                          ),
+                        PickerButton(
+                          icon: category.icon,
+                          iconColor: context.appColors.category(category),
+                          label: category.label,
+                          tooltip: 'Change category',
+                          onPressed: _showCategoryPicker,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          // Date Picker
-                          _buildMiniActionButton(
-                            context,
-                            icon: Icons.calendar_today_rounded,
-                            label: Helpers.dateToString(ref.watch(dateProvider),
-                                showYear: false),
-                            isActive: true, // Always show date
-                            onTap: () => Helpers.selectDate(context, ref),
-                          ),
-                          const SizedBox(width: 8),
-
-                          // Time Picker
-                          _buildMiniActionButton(
-                            context,
-                            icon: Icons.access_time_rounded,
-                            label:
-                                Helpers.timeToString(ref.watch(timeProvider)),
-                            isActive: true,
-                            onTap: () async {
-                              final picked = await showTimePicker(
-                                  context: context,
-                                  initialTime: ref.read(timeProvider));
-                              if (picked != null) {
-                                ref.read(timeProvider.notifier).state = picked;
-                              }
-                            },
-                          ),
-                          const SizedBox(width: 8),
-
-                          // Category Picker (Tag)
-                          Consumer(builder: (context, ref, _) {
-                            final cat = ref.watch(categoryProvider);
-                            return _buildMiniActionButton(
-                              context,
-                              icon: Icons.local_offer_rounded,
-                              label: cat.name.capitalize(),
-                              color: cat.color,
-                              isActive: true,
-                              onTap: () => _showCategoryPicker(context),
-                            );
-                          }),
-                        ],
-                      ),
+                      ],
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 32),
-
-              // Create Button (Floating style below card)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isSaving ? null : _createTask,
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
-                      : const Icon(Icons.add_rounded, color: Colors.white),
-                  label: Text(_isSaving ? 'Creating...' : 'Create Task',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: Colors.white)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colorScheme.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    elevation: 4,
-                    shadowColor: colorScheme.primary.withValues(alpha: 0.4),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                ),
+              const SizedBox(height: AppSpacing.xxl),
+              AppButton(
+                label: _isSaving ? 'Creating...' : 'Create Task',
+                icon: Icons.add,
+                isLoading: _isSaving,
+                onPressed: _createTask,
               ),
             ],
           ),
@@ -361,108 +210,48 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
     );
   }
 
-  // Mini Action Button for the card footer
-  Widget _buildMiniActionButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    bool isActive = false,
-    Color? color,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final contentColor = color ??
-        (isActive ? (isDark ? Colors.blueAccent : Colors.blue) : Colors.grey);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.grey[800] : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark ? Colors.grey[700]! : Colors.grey[200]!,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: contentColor),
-            const SizedBox(width: 6),
-            Text(label,
-                style: TextStyle(
-                  color: isDark ? Colors.grey[300] : Colors.grey[800],
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                )),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showCategoryPicker(BuildContext context) {
+  void _showCategoryPicker() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          height: 300,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Select Category',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 20),
-              Expanded(
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 2.5,
-                  ),
-                  itemCount: TaskCategories.values.length,
-                  itemBuilder: (context, index) {
-                    final cat = TaskCategories.values[index];
-                    return InkWell(
-                      onTap: () {
-                        ref.read(categoryProvider.notifier).state = cat;
-                        Navigator.pop(context);
+              const SectionHeader(title: 'Select Category'),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.xs,
+                children: [
+                  for (final category in TaskCategories.values)
+                    CategoryChip(
+                      category: category,
+                      isSelected: ref.read(categoryProvider) == category,
+                      onSelected: () {
+                        ref.read(categoryProvider.notifier).state = category;
+                        Navigator.pop(sheetContext);
                       },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: cat.color.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: cat.color),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(cat.name.capitalize(),
-                            style: TextStyle(
-                                color: cat.color, fontWeight: FontWeight.bold)),
-                      ),
-                    );
-                  },
-                ),
+                    ),
+                ],
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
   void _createTask() async {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Title required')));
+      AppAlert.showError(context, 'Title required');
       return;
     }
     setState(() => _isSaving = true);
@@ -482,6 +271,8 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
       );
 
       await ref.read(taskProvider.notifier).createTask(task);
+      // The failure is already on screen: keep what was typed.
+      if (ref.read(taskProvider).error != null) return;
 
       try {
         final DateTime scheduleTime = DateTime(
@@ -503,7 +294,7 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
       }
 
       if (!mounted) return;
-      AppAlert.displaysnackbar(context, 'Task created!');
+      AppAlert.showMessage(context, 'Task created!');
       context.pop();
     } catch (e) {
       debugPrint("Error: $e");

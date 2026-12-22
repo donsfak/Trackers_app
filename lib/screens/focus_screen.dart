@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:trackers_app/data/data.dart';
-import 'package:trackers_app/utils/utils.dart'; // Ensure app_notifications is exported here or import it
-import 'package:google_fonts/google_fonts.dart';
+import 'package:trackers_app/utils/utils.dart';
+import 'package:trackers_app/config/theme/theme.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
   final Task? task;
@@ -84,7 +83,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     );
 
     if (mounted) {
-      AppAlert.displaysnackbar(context, "$_mode session finished!");
+      AppAlert.showMessage(context, "$_mode session finished!");
     }
   }
 
@@ -96,165 +95,95 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double percent =
-        _initialTime == 0 ? 0 : (_initialTime - _remainingTime) / _initialTime;
+    // Dark in both themes on purpose: a focus session dims the screen.
+    return Theme(data: darkMode, child: Builder(builder: _buildPage));
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final colors = context.colorScheme;
+    final text = context.textTheme;
+    final task = widget.task;
 
     return Scaffold(
-      backgroundColor: Colors.black, // Premium Dark
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          _mode,
-          style: GoogleFonts.outfit(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text(_mode), centerTitle: true),
       body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
-            if (widget.task != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  "Focusing on: ${widget.task!.title}",
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            children: [
+              if (task != null)
+                Text(
+                  'Focusing on: ${task.title}',
                   style:
-                      GoogleFonts.outfit(color: Colors.white70, fontSize: 16),
+                      text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
                   textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
+              const Spacer(),
+              CircularPercentIndicator(
+                radius: 140,
+                lineWidth: AppSpacing.md,
+                percent: (_initialTime - _remainingTime) / _initialTime,
+                center: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(_formatTime(_remainingTime), style: text.displayLarge),
+                    Text(
+                      _isRunning ? 'Running' : 'Paused',
+                      style: text.bodyLarge
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+                progressColor: _mode == 'Focus'
+                    ? context.appColors.accent
+                    : context.appColors.success,
+                backgroundColor: colors.surfaceContainerHigh,
+                circularStrokeCap: CircularStrokeCap.round,
+                animation: true,
+                animateFromLastPercent: true,
               ),
-            const Spacer(),
-            CircularPercentIndicator(
-              radius: 140.0,
-              lineWidth: 15.0,
-              percent:
-                  percent, // Progress moves forward? Or backward? Usually backward for countdown (1.0 -> 0.0) or forward (0.0 -> 1.0)
-              // Let's do countdown visual: full to empty.
-              // So percent = _remainingTime / _initialTime
-              // Use logic below in widget
-              center: Column(
+              const Spacer(),
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppSpacing.lg,
                 children: [
-                  Text(
-                    _formatTime(_remainingTime),
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 60.0,
-                      color: Colors.white,
-                    ),
+                  IconButton.filled(
+                    iconSize: AppIconSize.xl,
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    tooltip: _isRunning ? 'Pause' : 'Start',
+                    icon: Icon(_isRunning ? Icons.pause : Icons.play_arrow),
+                    onPressed: _isRunning ? _stopTimer : _startTimer,
                   ),
-                  Text(
-                    _isRunning ? "Running" : "Paused",
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.w400,
-                      fontSize: 16.0,
-                      color: Colors.white54,
-                    ),
+                  IconButton.filledTonal(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    tooltip: 'Reset',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: _resetTimer,
                   ),
                 ],
               ),
-              progressColor:
-                  _mode == 'Focus' ? Colors.cyanAccent : Colors.greenAccent,
-              backgroundColor: Colors.grey[900]!,
-              circularStrokeCap: CircularStrokeCap.round,
-              animation: true,
-              animateFromLastPercent: true,
-            ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildControlButton(
-                  icon: _isRunning ? Icons.pause : Icons.play_arrow,
-                  onPressed: _isRunning ? _stopTimer : _startTimer,
-                  color: Colors.white,
-                  size: 64,
-                ),
-                const SizedBox(width: 20),
-                _buildControlButton(
-                  icon: Icons.refresh,
-                  onPressed: _resetTimer,
-                  color: Colors.white54,
-                  size: 40,
-                ),
-              ],
-            ),
-            const Spacer(),
-            // Mode Selectors
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 30),
-              decoration: BoxDecoration(
-                color: Colors.grey[900],
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(30)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              const Spacer(),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.xs,
                 children: [
-                  _buildModeButton("Focus", _focusTime),
-                  _buildModeButton("Short Break", _shortBreakTime),
-                  _buildModeButton("Long Break", _longBreakTime),
+                  _buildModeChip('Focus', _focusTime),
+                  _buildModeChip('Short Break', _shortBreakTime),
+                  _buildModeChip('Long Break', _longBreakTime),
                 ],
               ),
-            )
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildControlButton({
-    required IconData icon,
-    required VoidCallback onPressed,
-    required Color color,
-    required double size,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        shape: BoxShape.circle,
-      ),
-      child: IconButton(
-        iconSize: size,
-        icon: Icon(icon, color: color),
-        onPressed: onPressed,
-      ),
-    );
-  }
-
-  Widget _buildModeButton(String title, int time) {
-    final isSelected = _mode == title;
-    return GestureDetector(
-      onTap: () => _setMode(title, time),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: GoogleFonts.outfit(
-              color: isSelected ? Colors.cyanAccent : Colors.white54,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-          if (isSelected)
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              height: 4,
-              width: 4,
-              decoration: const BoxDecoration(
-                color: Colors.cyanAccent,
-                shape: BoxShape.circle,
-              ),
-            )
-        ],
-      ),
-    );
-  }
+  Widget _buildModeChip(String title, int time) => ChoiceChip(
+        label: Text(title),
+        selected: _mode == title,
+        onSelected: (_) => _setMode(title, time),
+      );
 }

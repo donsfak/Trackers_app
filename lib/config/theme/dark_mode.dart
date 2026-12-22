@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
+import 'base_theme.dart';
 
-final ThemeData darkMode = ThemeData(
-  brightness: Brightness.dark,
-  scaffoldBackgroundColor: Colors.black, // Vrai noir
+const _background = Color(0xFF000000);
+
+final ThemeData darkMode = buildTheme(
+  background: _background,
+  appColors: AppColors.dark,
   colorScheme: ColorScheme.fromSeed(
-    seedColor: const Color(0xFF6B4CF2), // Deep Purple Premium
+    seedColor: const Color(0xFF6B4CF2),
     brightness: Brightness.dark,
     primary: const Color(0xFF6B4CF2),
-    secondary: const Color(0xFF00D1FF), // Cyan Accent
-    surface: const Color(0xFF121212), // Slightly lighter black for cards
-    onSurface: Colors.white,
-  ),
-  useMaterial3: true,
-  textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme).apply(
-    bodyColor: Colors.white,
-    displayColor: Colors.white,
-  ),
-  appBarTheme: const AppBarTheme(
-    backgroundColor: Colors.black,
-    foregroundColor: Colors.white,
-    elevation: 0,
+    onPrimary: const Color(0xFFFFFFFF),
+    secondary: const Color(0xFF00D1FF),
+    surface: const Color(0xFF121212),
+    surfaceContainer: const Color(0xFF1E1E1E),
+    surfaceContainerHigh: const Color(0xFF2C2C2C),
+    surfaceContainerHighest: const Color(0xFF3A3A3A),
+    onSurface: const Color(0xFFFFFFFF),
+    onSurfaceVariant: const Color(0xFFB0B0B0),
+    outlineVariant: const Color(0xFF3A3A3A),
   ),
 );
