@@ -48,7 +48,8 @@ tailles de texte et rayons ne s'écrivent que dans `lib/config/theme/`.
 | `AppButton` | Action avec libellé | `primary`, `secondary` ; normal, chargement, désactivé |
 | `CategoryChip` | Choisir ou filtrer une catégorie | sélectionnée ou non ; `null` = toutes |
 | `CategoryIcon` | Montrer une catégorie | — |
-| `PickerButton` | Valeur qui ouvre un sélecteur | — |
+| `PickerButton` | Valeur qui ouvre un sélecteur | effaçable avec `onCleared` |
+| `TaskForm` | Créer ou modifier une tâche | bouton en chargement ; heure facultative |
 | `AppBadge` | Métadonnée courte, non cliquable | avec ou sans icône |
 | `SectionHeader` | Titre de section | avec ou sans nombre, avec ou sans `action` |
 | `EmptyState` | Zone vide ou en erreur | défaut, `.error` |

@@ -25,6 +25,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  static const _calendarIndex = 1;
+
   int _selectedIndex = 0; // 0: Home, 1: Calendar, 2: Activity
 
   @override
@@ -43,7 +45,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push(RouteLocation.createTask),
+        // From the calendar, the new task starts on the chosen day.
+        onPressed: () => context.push(
+          RouteLocation.createTask,
+          extra:
+              _selectedIndex == _calendarIndex ? ref.read(dateProvider) : null,
+        ),
         tooltip: 'New task',
         child: const Icon(Icons.add),
       ),

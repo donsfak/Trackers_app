@@ -133,6 +133,23 @@ void main() {
     expect(find.text('Task deleted!'), findsOneWidget);
   });
 
+  testWidgets('a task started from the calendar takes the chosen day',
+      (tester) async {
+    final repository = FakeTaskRepository();
+    final container = await pumpApp(tester, repository);
+    final day = DateTime(2030, 6, 15);
+    container.read(dateProvider.notifier).state = day;
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('New task'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Buy rice');
+    await tester.tap(find.text('Create Task'));
+    await tester.pumpAndSettle();
+    expect(repository.tasks.single.date, day);
+    expect(repository.tasks.single.time, isEmpty);
+  });
+
   testWidgets('a date far from today does not break the calendar',
       (tester) async {
     final container = await pumpApp(tester, FakeTaskRepository());
