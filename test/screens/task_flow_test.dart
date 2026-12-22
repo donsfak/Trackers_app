@@ -115,6 +115,22 @@ void main() {
     expect(find.text('Buy rice'), findsOneWidget);
   });
 
+  testWidgets('a task saved but not reloaded cannot be created twice',
+      (tester) async {
+    final repository = FakeTaskRepository();
+    await pumpApp(tester, repository);
+    await tester.tap(find.byTooltip('New task'));
+    await tester.pumpAndSettle();
+    repository.failReads = true;
+    await tester.enterText(find.byType(TextField).first, 'Buy rice');
+    await tester.tap(find.text('Create Task'));
+    await tester.pumpAndSettle();
+
+    expect(repository.tasks, hasLength(1));
+    expect(find.text('Read failed.'), findsOneWidget);
+    expect(find.text('Create Task'), findsNothing);
+  });
+
   testWidgets('deleting asks first', (tester) async {
     final repository = FakeTaskRepository([task(1, 'Run', '')]);
     await pumpApp(tester, repository);
