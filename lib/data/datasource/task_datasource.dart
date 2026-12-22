@@ -25,14 +25,22 @@ final DateFormat _oldDateFormatForMigration = DateFormat('MMM dd, yyyy',
 class TaskDatasource {
   static final TaskDatasource _instace = TaskDatasource._();
   factory TaskDatasource() => _instace;
-  TaskDatasource._() {
-    _initDB();
-  }
-  static Database? _database;
+  TaskDatasource._();
+  static Future<Database>? _database;
 
-  Future<Database> get database async {
-    _database ??= await _initDB();
-    return _database!;
+  // Une seule ouverture, même si plusieurs appels arrivent en même temps
+  Future<Database> get database => _database ??= _openOnce();
+
+  @visibleForTesting
+  static void resetForTest() => _database = null;
+
+  Future<Database> _openOnce() async {
+    try {
+      return await _initDB();
+    } catch (_) {
+      _database = null; // Permettre un nouvel essai
+      rethrow;
+    }
   }
 
   Future<Database> _initDB() async {
@@ -46,7 +54,7 @@ class TaskDatasource {
       return await openDatabase(
         path,
         // --- MODIFICATION VERSION ET AJOUT onUpgrade ---
-        version: 2, // Incrémenter la version pour déclencher onUpgrade
+        version: 3, // Incrémenter la version pour déclencher onUpgrade
         onCreate: _onCreate,
         onUpgrade: _onUpgrade, // Ajouter la fonction de migration
         // --- FIN MODIFICATION ---
@@ -73,7 +81,8 @@ class TaskDatasource {
         ${DBKeys.timeColumn} TEXT,
         ${DBKeys.dateColumn} TEXT, /* Sera stocké comme YYYY-MM-DD */
         ${DBKeys.categoryColumn} TEXT,
-        ${DBKeys.isCompletedColumn} INTEGER
+        ${DBKeys.isCompletedColumn} INTEGER,
+        ${DBKeys.completedAtColumn} TEXT
       )
     ''');
     if (kDebugMode) {
@@ -167,6 +176,11 @@ class TaskDatasource {
         }
       });
     }
+    if (oldVersion < 3) {
+      // v2 -> v3 : date de fin réelle. Inconnue pour les tâches déjà terminées.
+      await db.execute('ALTER TABLE ${DBKeys.dbTable} '
+          'ADD COLUMN ${DBKeys.completedAtColumn} TEXT');
+    }
     // Ajouter d'autres `if (oldVersion < X)` ici pour des migrations futures si nécessaire
   }
   // --- FIN AJOUT onUpgrade ---
@@ -259,61 +273,6 @@ class TaskDatasource {
         print("Unexpected Error getAllTasks (fromJson?): $e\n$stackTrace");
       }
       throw DataSourceException("Erreur récupération/conversion tâches.", e);
-    }
-  }
-
-  Future<Map<DateTime, int>> getTasksCountByDate() async {
-    // Cette méthode utilise maintenant date() SQL et DateTime.parse qui fonctionnent avec YYYY-MM-DD
-    try {
-      final db = await database;
-      final result = await db.rawQuery('''
-        SELECT date(${DBKeys.dateColumn}) AS date_group, COUNT(*) AS count
-        FROM ${DBKeys.dbTable}
-        WHERE ${DBKeys.isCompletedColumn} = 1
-        GROUP BY date_group
-      '''); // Utilise date() SQL
-
-      final Map<DateTime, int> heatmapData = {};
-      if (kDebugMode) {
-        print("Heatmap Query Result Count: ${result.length}");
-      }
-      for (var row in result) {
-        try {
-          final dateString = row['date_group'] as String?;
-          final count = row['count'] as int?;
-          if (dateString != null && count != null) {
-            if (kDebugMode) {
-              print("Heatmap Parsing: date='$dateString', count=$count");
-            }
-            // DateTime.parse fonctionne avec YYYY-MM-DD
-            final dateTime = DateTime.parse(dateString);
-            heatmapData[dateTime] = count;
-          } else {
-            if (kDebugMode) {
-              print("Heatmap Skipping row: date or count is null - $row");
-            }
-          }
-        } catch (parseError, stackTrace) {
-          if (kDebugMode) {
-            print(
-                "!!! Erreur parsing date heatmap: '${row['date_group']}' -> $parseError\n$stackTrace");
-          }
-        }
-      }
-      if (kDebugMode) {
-        print("Heatmap data générée: $heatmapData");
-      }
-      return heatmapData;
-    } on DatabaseException catch (e, stackTrace) {
-      if (kDebugMode) {
-        print("DB Error getTasksCountByDate: $e\n$stackTrace");
-      }
-      throw DataSourceException("Erreur lors du comptage pour la heatmap.", e);
-    } catch (e, stackTrace) {
-      if (kDebugMode) {
-        print("Unexpected Error getTasksCountByDate: $e\n$stackTrace");
-      }
-      throw DataSourceException("Erreur inattendue lors du comptage.", e);
     }
   }
 }

@@ -13,4 +13,5 @@ class DBKeys {
   static const String dateColumn = TaskKeys.date;
   static const String categoryColumn = TaskKeys.category;
   static const String isCompletedColumn = TaskKeys.isCompleted;
+  static const String completedAtColumn = TaskKeys.completedAt;
 }

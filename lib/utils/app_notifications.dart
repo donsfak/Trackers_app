@@ -5,6 +5,9 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter/foundation.dart';
 
 class AppNotifications {
+  /// The end of a focus session. Tasks use their own id, counted from 1.
+  static const focusId = 0x7FFFFFFF;
+
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 

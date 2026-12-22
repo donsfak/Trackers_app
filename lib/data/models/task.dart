@@ -21,6 +21,10 @@ class Task extends Equatable {
   final TaskCategories category;
   final bool isCompleted;
 
+  /// Null while the task is open, and for the tasks completed before the app
+  /// recorded it.
+  final DateTime? completedAt;
+
   const Task({
     this.id,
     required this.title,
@@ -31,6 +35,7 @@ class Task extends Equatable {
     // --- FIN MODIFICATION ---
     required this.category,
     required this.isCompleted,
+    this.completedAt,
   });
 
   @override
@@ -44,6 +49,7 @@ class Task extends Equatable {
       date, // date est maintenant DateTime
       category, // Ajouter category pour une égalité complète
       isCompleted,
+      completedAt,
     ];
   }
 
@@ -58,6 +64,7 @@ class Task extends Equatable {
       // --- FIN MODIFICATION ---
       TaskKeys.category: category.name,
       TaskKeys.isCompleted: isCompleted ? 1 : 0,
+      TaskKeys.completedAt: completedAt?.toIso8601String(),
     };
   }
 
@@ -100,6 +107,8 @@ class Task extends Equatable {
                 TaskCategories.home.name), // Gérer null et fournir défaut
         isCompleted: (map[TaskKeys.isCompleted] as int? ?? 0) ==
             1, // Gérer null et fournir défaut
+        completedAt:
+            DateTime.tryParse(map[TaskKeys.completedAt] as String? ?? ''),
       );
     } catch (e, stackTrace) {
       // Loguer l'erreur plus précisément
@@ -132,6 +141,19 @@ class Task extends Equatable {
       date: date ?? this.date,
       category: category ?? this.category,
       isCompleted: isCompleted ?? this.isCompleted,
+      completedAt: completedAt,
     );
   }
+
+  /// The same task, completed at [completedAt] or never.
+  Task withCompletedAt(DateTime? completedAt) => Task(
+        id: id,
+        title: title,
+        note: note,
+        time: time,
+        date: date,
+        category: category,
+        isCompleted: isCompleted,
+        completedAt: completedAt,
+      );
 }

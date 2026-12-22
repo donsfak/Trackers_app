@@ -11,7 +11,6 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.heroEnd,
     required this.onHero,
     required this.onHeroMuted,
-    required this.heatmapEmpty,
     required this.heatmap,
     required this.categories,
   });
@@ -25,9 +24,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color heroEnd;
   final Color onHero;
   final Color onHeroMuted;
-  final Color heatmapEmpty;
 
-  /// Five steps, from the least to the most active day.
+  /// Four steps of one hue, from the least to the most active day.
   final List<Color> heatmap;
   final Map<TaskCategories, Color> categories;
 
@@ -40,13 +38,11 @@ class AppColors extends ThemeExtension<AppColors> {
     heroEnd: Color(0xFF512DA8),
     onHero: Color(0xFFFFFFFF),
     onHeroMuted: Color(0xFFD1C4E9),
-    heatmapEmpty: Color(0xFFE5E7EB),
     heatmap: [
-      Color(0xFFC8E6C9),
-      Color(0xFFA5D6A7),
-      Color(0xFF66BB6A),
-      Color(0xFF43A047),
-      Color(0xFF2E7D32),
+      Color(0xFF22A559),
+      Color(0xFF15803D),
+      Color(0xFF166534),
+      Color(0xFF052E16),
     ],
     categories: {
       TaskCategories.education: Color(0xFF1D4ED8),
@@ -68,13 +64,11 @@ class AppColors extends ThemeExtension<AppColors> {
     heroEnd: Color(0xFF512DA8),
     onHero: Color(0xFFFFFFFF),
     onHeroMuted: Color(0xFFD1C4E9),
-    heatmapEmpty: Color(0xFF2C2C2C),
     heatmap: [
-      Color(0xFF14532D),
-      Color(0xFF166534),
       Color(0xFF15803D),
       Color(0xFF22C55E),
       Color(0xFF86EFAC),
+      Color(0xFFDCFCE7),
     ],
     categories: {
       TaskCategories.education: Color(0xFF60A5FA),
@@ -97,7 +91,6 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? heroEnd,
     Color? onHero,
     Color? onHeroMuted,
-    Color? heatmapEmpty,
     List<Color>? heatmap,
     Map<TaskCategories, Color>? categories,
   }) {
@@ -108,7 +101,6 @@ class AppColors extends ThemeExtension<AppColors> {
       heroEnd: heroEnd ?? this.heroEnd,
       onHero: onHero ?? this.onHero,
       onHeroMuted: onHeroMuted ?? this.onHeroMuted,
-      heatmapEmpty: heatmapEmpty ?? this.heatmapEmpty,
       heatmap: heatmap ?? this.heatmap,
       categories: categories ?? this.categories,
     );
@@ -124,7 +116,6 @@ class AppColors extends ThemeExtension<AppColors> {
       heroEnd: Color.lerp(heroEnd, other.heroEnd, t)!,
       onHero: Color.lerp(onHero, other.onHero, t)!,
       onHeroMuted: Color.lerp(onHeroMuted, other.onHeroMuted, t)!,
-      heatmapEmpty: Color.lerp(heatmapEmpty, other.heatmapEmpty, t)!,
       heatmap: [
         for (var i = 0; i < heatmap.length; i++)
           Color.lerp(heatmap[i], other.heatmap[i], t)!,

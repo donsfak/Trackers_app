@@ -34,7 +34,4 @@ class FakeTaskRepository implements TaskRepository {
     _guard();
     tasks.removeWhere((t) => t.id == task.id);
   }
-
-  @override
-  Future<Map<DateTime, int>> getTasksCountByDate() async => {};
 }
