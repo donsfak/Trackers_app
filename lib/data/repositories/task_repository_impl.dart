@@ -25,10 +25,11 @@ class TaskRepositoryImpl implements TaskRepository {
   TaskRepositoryImpl(this._datasource);
 
   @override
-  Future<void> createTask(Task task) async {
+  Future<int> createTask(Task task) async {
     try {
-      await _datasource.addTask(task);
-      _logger.i("Task created successfully: ${task.title}"); // Log de succès
+      final id = await _datasource.addTask(task);
+      _logger.i("Task created successfully: ID $id"); // Log de succès
+      return id;
     } on DataSourceException catch (e, stackTrace) {
       _logger.e("Repository Error createTask: DataSource failed",
           error: e, stackTrace: stackTrace);

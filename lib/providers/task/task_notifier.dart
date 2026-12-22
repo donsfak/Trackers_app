@@ -6,6 +6,7 @@ import 'package:flutter/material.dart'; // Pour @immutable si TaskState ici
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/providers/task/task_state.dart';
+import 'package:trackers_app/utils/task_reminders.dart';
 // Importer les exceptions spécifiques
 import 'package:trackers_app/data/repositories/repository_exception.dart';
 
@@ -13,17 +14,26 @@ import 'package:trackers_app/data/repositories/repository_exception.dart';
 
 class TaskNotifier extends StateNotifier<TaskState> {
   final TaskRepository _repository;
+  final TaskReminders _reminders;
 
   // Assurez-vous d'utiliser la version de TaskState avec isLoading et error
-  TaskNotifier(this._repository) : super(const TaskState.initial()) {
-    getTasks();
+  TaskNotifier(this._repository, this._reminders)
+      : super(const TaskState.initial()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    await getTasks();
+    // Un échec de lecture ne doit pas effacer les rappels existants
+    if (mounted && state.error == null) await _reminders.syncAll(state.tasks);
   }
 
   Future<void> createTask(Task task) async {
     // Début action, indiquer chargement, effacer erreur précédente
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await _repository.createTask(task);
+      final id = await _repository.createTask(task);
+      await _reminders.sync(task.copyWith(id: id));
       await getTasks(); // Recharge la liste (met à jour loading/success)
     } on RepositoryException catch (e) {
       // Erreur spécifique du Repository attrapée
@@ -45,6 +55,7 @@ class TaskNotifier extends StateNotifier<TaskState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       await _repository.updateTask(task);
+      await _reminders.sync(task);
       await getTasks(); // Recharge
     } on RepositoryException catch (e) {
       debugPrint("TaskNotifier updateTask Repo Error: $e");
@@ -60,6 +71,7 @@ class TaskNotifier extends StateNotifier<TaskState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       await _repository.deleteTask(task);
+      await _reminders.cancel(task.id!);
       await getTasks(); // Recharge
     } on RepositoryException catch (e) {
       debugPrint("TaskNotifier deleteTask Repo Error: $e");

@@ -69,7 +69,7 @@ class AppNotifications {
             icon: '@mipmap/ic_launcher',
           ),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: await _scheduleMode(),
       );
       if (kDebugMode) {
         print('Scheduled notification $id for $scheduledDate');
@@ -81,11 +81,27 @@ class AppNotifications {
     }
   }
 
+  /// Exact alarms are refused by default from Android 14 on. Without them, a
+  /// reminder that may come a little late is better than none.
+  static Future<AndroidScheduleMode> _scheduleMode() async {
+    final canBeExact = await _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.canScheduleExactNotifications();
+    return canBeExact ?? false
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
   static Future<void> cancel(int id) async {
     await _notificationsPlugin.cancel(id);
   }
 
-  static Future<void> cancelAll() async {
-    await _notificationsPlugin.cancelAll();
+  /// Cancels what is scheduled, and leaves what is already displayed.
+  static Future<void> cancelPending() async {
+    for (final request
+        in await _notificationsPlugin.pendingNotificationRequests()) {
+      await _notificationsPlugin.cancel(request.id);
+    }
   }
 }

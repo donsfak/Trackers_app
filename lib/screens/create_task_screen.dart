@@ -274,25 +274,6 @@ class _CreateTaskScreenState extends ConsumerState<CreateTaskScreen> {
       // The failure is already on screen: keep what was typed.
       if (ref.read(taskProvider).error != null) return;
 
-      try {
-        final DateTime scheduleTime = DateTime(
-          date.year,
-          date.month,
-          date.day,
-          time.hour,
-          time.minute,
-        );
-
-        await AppNotifications.scheduleNotification(
-          id: task.title.hashCode,
-          title: "Reminder: ${task.title}",
-          body: task.note.isNotEmpty ? task.note : "It's time for your task!",
-          scheduledTime: scheduleTime,
-        );
-      } catch (e) {
-        debugPrint("Notification scheduling failed: $e");
-      }
-
       if (!mounted) return;
       AppAlert.showMessage(context, 'Task created!');
       context.pop();

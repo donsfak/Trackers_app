@@ -16,9 +16,11 @@ class FakeTaskRepository implements TaskRepository {
   Future<List<Task>> getAllTasks() async => [...tasks];
 
   @override
-  Future<void> createTask(Task task) async {
+  Future<int> createTask(Task task) async {
     _guard();
-    tasks.add(task.copyWith(id: tasks.length + 1));
+    final id = tasks.length + 1;
+    tasks.add(task.copyWith(id: id));
+    return id;
   }
 
   @override
