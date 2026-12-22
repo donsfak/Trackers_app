@@ -43,6 +43,9 @@ void main() {
     test('$name: icons reach 3:1 on every surface they sit on', () {
       final card = scheme.surfaceContainer;
       expect(contrast(colors.success, card), greaterThanOrEqualTo(3));
+      for (final step in colors.heatmap) {
+        expect(contrast(step, card), greaterThanOrEqualTo(3));
+      }
       for (final category in TaskCategories.values) {
         final color = colors.category(category);
         final tint = Color.alphaBlend(color.withValues(alpha: 0.16), card);

@@ -90,22 +90,4 @@ class TaskRepositoryImpl implements TaskRepository {
       throw RepositoryException("Your tasks could not be loaded.", e);
     }
   }
-
-  @override
-  Future<Map<DateTime, int>> getTasksCountByDate() async {
-    try {
-      final data = await _datasource.getTasksCountByDate();
-      _logger.i(
-          "Fetched heatmap data successfully (${data.length} entries)."); // Log de succès
-      return data;
-    } on DataSourceException catch (e, stackTrace) {
-      _logger.e("Repository Error getTasksCountByDate: DataSource failed",
-          error: e, stackTrace: stackTrace);
-      throw RepositoryException("Your activity could not be loaded.", e);
-    } catch (e, stackTrace) {
-      _logger.e("Unexpected Repository Error getTasksCountByDate",
-          error: e, stackTrace: stackTrace);
-      throw RepositoryException("Your activity could not be loaded.", e);
-    }
-  }
 }

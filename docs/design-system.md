@@ -52,6 +52,8 @@ tailles de texte et rayons ne s'écrivent que dans `lib/config/theme/`.
 | `TaskForm` | Créer ou modifier une tâche | bouton en chargement ; heure facultative |
 | `AppBadge` | Métadonnée courte, non cliquable | avec ou sans icône |
 | `SectionHeader` | Titre de section | avec ou sans nombre, avec ou sans `action` |
+| `AppCard` | Une information et son titre | avec ou sans sous-titre |
+| `ActivityHeatmap` | Activité par jour sur 12 mois | jour choisi, aujourd'hui |
 | `EmptyState` | Zone vide ou en erreur | défaut, `.error` |
 | `AppAlert` (`utils/`) | Retour à l'utilisateur | `showMessage`, `showUndo`, `showError`, `confirmDelete` |
 
@@ -95,6 +97,8 @@ TaskCard(
 - **Terminer une tâche** : toujours `toggleTask`, qui propose « Undo ».
 - **Accueil** : toujours aujourd'hui. `DayPlan` place chaque tâche à un seul
   endroit : en retard, prochaine, ou reste du jour.
+- **Statistiques** : calculées par `ActivityStats`. Le texte constate un écart
+  sans le juger : pas de rouge, pas de « série perdue ».
 - **Suppression** : toujours `AppAlert.confirmDelete`.
 - **Bouton icône seul** : toujours un `tooltip`, lu par les lecteurs d'écran.
 - **Icônes** : Material uniquement.

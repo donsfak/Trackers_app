@@ -66,11 +66,13 @@ void main() {
     await tester.tap(find.byTooltip('Mark as done'));
     await tester.pumpAndSettle();
     expect(repository.tasks.single.isCompleted, isTrue);
+    expect(repository.tasks.single.completedAt, isNotNull);
     expect(find.text('Run'), findsNothing);
 
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(repository.tasks.single.isCompleted, isFalse);
+    expect(repository.tasks.single.completedAt, isNull);
     expect(find.text('Run'), findsOneWidget);
   });
 

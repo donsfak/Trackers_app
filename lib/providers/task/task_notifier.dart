@@ -2,6 +2,7 @@
 
 // ignore_for_file: avoid_print
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart'; // Pour @immutable si TaskState ici
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trackers_app/data/data.dart';
@@ -51,12 +52,20 @@ class TaskNotifier extends StateNotifier<TaskState> {
     }
   }
 
+  // Date la fin au moment où la tâche se termine, et l'efface si elle rouvre
+  Task _withCompletion(Task task) {
+    if (!task.isCompleted) return task.withCompletedAt(null);
+    final wasCompleted =
+        state.tasks.any((t) => t.id == task.id && t.isCompleted);
+    return wasCompleted ? task : task.withCompletedAt(clock.now());
+  }
+
   Future<void> updateTask(Task task) => updateTasks([task]);
 
   Future<void> updateTasks(List<Task> tasks) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      for (final task in tasks) {
+      for (final task in tasks.map(_withCompletion).toList()) {
         await _repository.updateTask(task);
         await _reminders.sync(task);
       }

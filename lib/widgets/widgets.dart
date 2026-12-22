@@ -1,5 +1,6 @@
 export 'activity_heatmap.dart';
 export 'activity_view.dart';
+export 'app_card.dart';
 export 'app_badge.dart';
 export 'app_button.dart';
 export 'category_chip.dart';
