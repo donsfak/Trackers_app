@@ -22,7 +22,7 @@ class AppNotifications {
 
     // Initialisation
     await _notificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: (details) {
         if (kDebugMode) {
           print('Notification clicked: ${details.payload}');
@@ -58,11 +58,11 @@ class AppNotifications {
       }
 
       await _notificationsPlugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduledDate,
-        const NotificationDetails(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'task_channel',
             'Task Reminders',
@@ -97,14 +97,14 @@ class AppNotifications {
   }
 
   static Future<void> cancel(int id) async {
-    await _notificationsPlugin.cancel(id);
+    await _notificationsPlugin.cancel(id: id);
   }
 
   /// Cancels what is scheduled, and leaves what is already displayed.
   static Future<void> cancelPending() async {
     for (final request
         in await _notificationsPlugin.pendingNotificationRequests()) {
-      await _notificationsPlugin.cancel(request.id);
+      await _notificationsPlugin.cancel(id: request.id);
     }
   }
 }

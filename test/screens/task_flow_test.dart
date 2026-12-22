@@ -140,7 +140,7 @@ void main() {
     final repository = FakeTaskRepository();
     final container = await pumpApp(tester, repository);
     final day = DateTime(2030, 6, 15);
-    container.read(dateProvider.notifier).state = day;
+    container.read(dateProvider.notifier).selectDay(day);
     await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('New task'));
@@ -155,7 +155,7 @@ void main() {
   testWidgets('a date far from today does not break the calendar',
       (tester) async {
     final container = await pumpApp(tester, FakeTaskRepository());
-    container.read(dateProvider.notifier).state = DateTime(2030, 6, 15);
+    container.read(dateProvider.notifier).selectDay(DateTime(2030, 6, 15));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Tasks for 15 Jun 2030', skipOffstage: false),

@@ -1,9 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:trackers_app/data/data.dart';
-import 'package:trackers_app/providers/task/task_notifier.dart';
+import 'package:trackers_app/providers/task/task.dart';
 import 'package:trackers_app/utils/task_categories.dart';
 import 'package:trackers_app/utils/task_reminders.dart';
 
@@ -58,7 +59,11 @@ void main() {
   });
 
   Future<TaskNotifier> start(FakeTaskRepository repository) async {
-    final notifier = TaskNotifier(repository, const TaskReminders());
+    final container = ProviderContainer(
+      overrides: [taskRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(taskProvider.notifier);
     await pumpEventQueue();
     return notifier;
   }

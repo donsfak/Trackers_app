@@ -33,7 +33,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     // Home stays mounted under every other route, so a failed action is
     // reported from here whichever screen started it.
-    ref.listen(taskProvider.select((state) => state.error), (_, error) {
+    ref.listen<String?>(taskProvider.select((state) => state.error),
+        (_, error) {
       if (error != null) AppAlert.showError(context, error);
     });
 
