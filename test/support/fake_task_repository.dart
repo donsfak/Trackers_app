@@ -1,19 +1,24 @@
 import 'package:trackers_app/data/data.dart';
 import 'package:trackers_app/data/repositories/repository_exception.dart';
 
-/// Keeps tasks in memory. Every write fails while [failWrites] is true.
+/// Keeps tasks in memory. Every write fails while [failWrites] is true,
+/// every read while [failReads] is.
 class FakeTaskRepository implements TaskRepository {
   FakeTaskRepository([List<Task> tasks = const []]) : tasks = [...tasks];
 
   final List<Task> tasks;
   bool failWrites = false;
+  bool failReads = false;
 
   void _guard() {
     if (failWrites) throw RepositoryException('Write failed.');
   }
 
   @override
-  Future<List<Task>> getAllTasks() async => [...tasks];
+  Future<List<Task>> getAllTasks() async {
+    if (failReads) throw RepositoryException('Read failed.');
+    return [...tasks];
+  }
 
   @override
   Future<int> createTask(Task task) async {

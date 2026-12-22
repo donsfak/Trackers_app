@@ -93,7 +93,9 @@ TaskCard(
 
 - **Écriture qui échoue** : `HomeScreen` affiche l'erreur de `taskProvider`, quel
   que soit l'écran. L'écran appelant vérifie `taskProvider.error` avant
-  d'annoncer un succès ou de se fermer.
+  d'annoncer un succès ou de se fermer. À la création, `createTask` renvoie si la
+  tâche est enregistrée : c'est ce qui ferme l'écran, pour ne pas créer de doublon
+  quand seule la relecture échoue.
 - **Assistant** : une panne s'affiche dans la conversation, avec un message qui
   dit quoi faire, jamais l'exception. Une création est confirmée par `AppAlert`,
   d'après l'enregistrement et non d'après la réponse du modèle.

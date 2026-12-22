@@ -171,6 +171,18 @@ void main() {
         ['user', 'model', 'user']);
   });
 
+  test('a cut-off answer still tells what was not created', () async {
+    final chat = assistant([
+      turn([
+        call(gym),
+        call({...gym, 'title': 'Run', 'date': 'never'}, id: 'b'),
+      ]),
+      http.Response('{}', 503),
+    ]);
+    final reply = await chat.send('Gym and run');
+    expect(reply.text, 'Created: Gym. Something else could not be created.');
+  });
+
   test('a failed message leaves no trace in the conversation', () async {
     final chat = assistant([
       http.Response('{}', 429),

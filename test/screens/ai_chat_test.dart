@@ -96,6 +96,15 @@ void main() {
     expect(find.text('Answer'), findsOneWidget);
   });
 
+  testWidgets('a saved task whose reload fails is not announced over the error',
+      (tester) async {
+    final repository = FakeTaskRepository()..failReads = true;
+    await pump(tester, repository, gym);
+    await send(tester, 'Gym on May 11');
+    expect(repository.tasks, hasLength(1));
+    expect(find.text('Task created!'), findsNothing);
+  });
+
   testWidgets('a failure gives the message back', (tester) async {
     await pump(tester, FakeTaskRepository(),
         (_) async => throw http.ClientException('offline'));

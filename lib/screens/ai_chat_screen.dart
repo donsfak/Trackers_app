@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:trackers_app/config/theme/app_tokens.dart';
 import 'package:trackers_app/data/assistant/gemini_client.dart';
 import 'package:trackers_app/providers/assistant/task_assistant_provider.dart';
+import 'package:trackers_app/providers/providers.dart';
 import 'package:trackers_app/utils/utils.dart';
 import 'package:trackers_app/widgets/widgets.dart';
 
@@ -63,7 +64,8 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
       _loading = false;
     });
     _scrollToBottom();
-    if (createdCount > 0) {
+    // A failed reload is already on screen: do not cover it.
+    if (createdCount > 0 && ref.read(taskProvider).error == null) {
       AppAlert.showMessage(
         context,
         createdCount == 1 ? 'Task created!' : '$createdCount tasks created!',
@@ -97,7 +99,8 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
               message: 'The assistant needs a Gemini API key. '
                   'Add GEMINI_API_KEY to .env, then rebuild the app.',
             )
-          : Column(
+          : SafeArea(
+              child: Column(
               children: [
                 Expanded(
                   child: _history.isEmpty
@@ -187,7 +190,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                   ),
                 ),
               ],
-            ),
+            )),
     );
   }
 }

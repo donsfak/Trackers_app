@@ -50,6 +50,7 @@ class TaskAssistant {
   Future<AssistantReply> send(String message) async {
     final start = _contents.length;
     final created = <Task>[];
+    var someFailed = false;
     _contents.add(_text('user', message));
 
     try {
@@ -82,11 +83,13 @@ class TaskAssistant {
         // Every call of a turn is answered in one turn, in the same order.
         final responses = <Map<String, dynamic>>[];
         for (final call in calls) {
+          final result = await _run(call, created);
+          someFailed |= result.containsKey('error');
           responses.add({
             'functionResponse': {
               if (call['id'] != null) 'id': call['id'],
               'name': call['name'],
-              'response': await _run(call, created),
+              'response': result,
             },
           });
         }
@@ -99,7 +102,8 @@ class TaskAssistant {
       if (created.isEmpty) rethrow;
       // The tasks exist: failing here would invite the user to create them
       // again. The model must know about them too.
-      final text = 'Created: ${created.map((t) => t.title).join(', ')}.';
+      final text = 'Created: ${created.map((t) => t.title).join(', ')}.'
+          '${someFailed ? ' Something else could not be created.' : ''}';
       _contents
         ..add(_text('user', message))
         ..add(_text('model', text));
